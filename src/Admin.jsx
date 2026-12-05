@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { handleAuthError } from "./authUtils";
 import Icon from "./ui/Icon";
 import "./ui/dash.css";
+import "./ui/assistant.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "https://api.delivagh.app";
 const API = BACKEND_URL;
@@ -19,6 +20,10 @@ export default function Admin() {
 
     // Data
     const [businesses, setBusinesses] = useState([]);
+    const [assistant, setAssistant] = useState({ plans: [], industries: [], waitingByShop: {} });
+    const [editShop, setEditShop] = useState(null); // { name, plan, ai_engine, industry, transaction_fee_pct }
+    const [shopSaving, setShopSaving] = useState(false);
+    const [shopError, setShopError] = useState("");
     const [orders, setOrders] = useState([]);
     const [health, setHealth] = useState({ backend: "checking", supabase: "checking", groq: "checking" });
     const [lastOrder, setLastOrder] = useState(null);
@@ -147,6 +152,7 @@ export default function Admin() {
         catch (e) { console.error("Could not load admin data:", e); return; }
         const { businesses: biz, orders: ord, customers: custRows, botSettings } = overview;
         setRegisteredCustomers(custRows || []);
+        adminGet("/admin/assistant").then(d => setAssistant({ plans: d.plans || [], industries: d.industries || [], waitingByShop: d.waitingByShop || {} })).catch(e => console.error("Could not load assistant data:", e));
 
         let userMap = {};
         if (biz && biz.length > 0) {
@@ -345,6 +351,29 @@ export default function Admin() {
         }
     }
 
+    async function saveShopAssistant(e) {
+        e.preventDefault();
+        setShopSaving(true);
+        setShopError("");
+        try {
+            const r = await fetch(API + "/admin/shop-assistant", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ business_name: editShop.name, plan: editShop.plan, ai_engine: editShop.ai_engine, industry: editShop.industry, transaction_fee_pct: editShop.transaction_fee_pct }),
+            });
+            const body = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(body.error || "HTTP " + r.status);
+            setEditShop(null);
+            setSaveMsg("Saved " + editShop.name + " ✓");
+            setTimeout(() => setSaveMsg(""), 3000);
+            await fetchAll();
+        } catch (err) {
+            setShopError("Could not save: " + err.message);
+        } finally {
+            setShopSaving(false);
+        }
+    }
+
     function randomPassword() {
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
         let out = "";
@@ -484,6 +513,20 @@ export default function Admin() {
     const phoneOf = p => String(p || "").replace(/^whatsapp:/i, "");
     const dateOf = iso => iso ? new Date(iso).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" }) : "—";
     const paidTotal = orders.filter(o => o.payment_status === "paid").reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0);
+    // Plans and the 2% fee: what Delivagh earns.
+    const planById = Object.fromEntries(assistant.plans.map(pl => [pl.id, pl]));
+    const planOf = biz => planById[biz.plan] || null;
+    const planIncome = active.reduce((sum, b) => sum + (parseFloat(planOf(b)?.price_ghs) || 0), 0);
+    const feeIncome = orders.filter(o => o.payment_status === "paid").reduce((sum, o) => {
+        const pct = parseFloat(bizByName[o.business_name]?.transaction_fee_pct ?? 2) || 0;
+        return sum + (parseFloat(o.total_amount) || 0) * pct / 100;
+    }, 0);
+    const agentShops = businesses.filter(b => b.ai_engine === "agent");
+    const waitingChats = Object.values(assistant.waitingByShop).reduce((a, n) => a + n, 0);
+    const industryLabel = id => { const l = assistant.industries.find(i => i.id === id)?.label || id || "—"; return l.charAt(0).toUpperCase() + l.slice(1); };
+    const engineTag = biz => biz.ai_engine === "agent"
+        ? <span className="dx-tag is-accent">Smart assistant</span>
+        : <span className="dx-tag is-plain is-outline">Classic bot</span>;
     const statusTag = status => {
         const map = { active: ["is-accent", "Active"], pending: ["is-attn", "Waiting for approval"], suspended: ["", "Suspended"], rejected: ["is-danger", "Rejected"] };
         const [cls, label] = map[status] || map.pending;
@@ -512,7 +555,7 @@ export default function Admin() {
     const flashIsError = /^(Could not|Action failed|Bot resync failed)/.test(saveMsg);
 
     const pageNames = {
-        overview: "Overview", approvals: "Approvals", businesses: "Shops", customers: "Customers", payments: "Payouts",
+        overview: "Overview", approvals: "Approvals", businesses: "Shops", assistant: "AI assistant", customers: "Customers", payments: "Payouts",
         analytics: "Analytics", botcontrol: "Bot switch", webhooks: "Message log", health: "System health", botconfig: "Bot settings",
     };
     const navGroups = [
@@ -520,6 +563,7 @@ export default function Admin() {
             { id: "overview", label: "Overview", icon: "today" },
             { id: "approvals", label: "Approvals", icon: "approvals", badge: pending.length },
             { id: "businesses", label: "Shops", icon: "store" },
+            { id: "assistant", label: "AI assistant", icon: "sparkle", badge: waitingChats },
             { id: "customers", label: "Customers", icon: "customers" },
             { id: "payments", label: "Payouts", icon: "coins" },
             { id: "analytics", label: "Analytics", icon: "insights" },
@@ -641,9 +685,23 @@ export default function Admin() {
                                 <div className="dx-kpis">
                                     <div className="dx-kpi"><p className="dx-kpi-label">Live shops</p><p className="dx-kpi-value">{active.length}</p><p className="dx-kpi-note">{businesses.length} signed up</p></div>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Orders today</p><p className="dx-kpi-value">{todayOrders.length}</p><p className="dx-kpi-note">{orders.length} in the last 500</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Paid order value</p><p className="dx-kpi-value"><small>GHS</small>{money(paidTotal)}</p><p className="dx-kpi-note">All shops</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Platform earnings</p><p className="dx-kpi-value"><small>GHS</small>{money(platformRevenueByRules)}</p><p className="dx-kpi-note">From each shop's commission</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Plan income</p><p className="dx-kpi-value"><small>GHS</small>{money(planIncome)}</p><p className="dx-kpi-note">a month, from {active.length} live {active.length === 1 ? "shop" : "shops"}</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">of GHS {money(paidTotal)} paid, last 500 orders</p></div>
                                 </div>
+                                <section className="dx-panel">
+                                    <div className="dx-panel-head"><h2 className="dx-panel-title">AI assistant</h2><button type="button" className="dx-link" onClick={() => go("assistant")}>Manage</button></div>
+                                    <div className="dx-ai-strip">
+                                        <div><p className="dx-kpi-label">Smart assistant on</p><p className="dx-ai-num num">{agentShops.length}<small> of {businesses.length} shops</small></p></div>
+                                        <div><p className="dx-kpi-label">Chats waiting for owners</p><p className={"dx-ai-num num" + (waitingChats ? " attn-text" : "")}>{waitingChats}</p></div>
+                                        <div className="dx-ai-plans">
+                                            <p className="dx-kpi-label">Shops by plan</p>
+                                            <div className="dx-row" style={{ gap: 6 }}>
+                                                {assistant.plans.map(pl => <span key={pl.id} className="dx-tag is-plain is-outline">{pl.name} <b className="num">{businesses.filter(b => b.plan === pl.id).length}</b></span>)}
+                                                {assistant.plans.length === 0 && <span className="dx-hint">Loading…</span>}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
                                 <div className="dx-grid-2">
                                     <section className="dx-panel">
                                         <div className="dx-panel-head"><h2 className="dx-panel-title">Latest orders</h2><span className="dx-hint">All shops</span></div>
@@ -745,7 +803,7 @@ export default function Admin() {
                                         <>
                                             <div className="dx-table-wrap dx-hide-phone">
                                                 <table className="dx-table">
-                                                    <thead><tr><th>Shop</th><th>Status</th><th className="is-right">Orders</th><th className="is-right">Paid (GHS)</th><th>Commission</th><th>Joined</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                                                    <thead><tr><th>Shop</th><th>Status</th><th className="is-right">Orders</th><th className="is-right">Paid (GHS)</th><th>Plan</th><th>Assistant</th><th>Joined</th><th><span className="sr-only">Actions</span></th></tr></thead>
                                                     <tbody>
                                                         {shopsShown.map(biz => (
                                                             <tr key={biz.id}>
@@ -758,7 +816,8 @@ export default function Admin() {
                                                                 <td>{statusTag(biz.status || "pending")}</td>
                                                                 <td className="is-right num">{bizOrders(biz.name).length}</td>
                                                                 <td className="is-right dx-price">{money(bizRevenue(biz.name))}</td>
-                                                                <td className="num">{commissionText(biz)}</td>
+                                                                <td>{planOf(biz)?.name || biz.plan || "—"}</td>
+                                                                <td>{engineTag(biz)}</td>
                                                                 <td className="muted num nowrap">{dateOf(biz.created_at)}</td>
                                                                 <td className="is-right">
                                                                     <div className="dx-row" style={{ justifyContent: "flex-end", flexWrap: "nowrap", gap: 4 }}>
@@ -1115,6 +1174,48 @@ export default function Admin() {
                         )}
 
                         {/* BOT SWITCH */}
+                        {activePage === "assistant" && (
+                            <div>
+                                <div className="dx-page-head">
+                                    <div>
+                                        <h1 className="dx-title">AI assistant</h1>
+                                        <p className="dx-sub">Each shop's plan, kind of shop and whether the smart assistant answers its customers. If the Claude key is ever missing, shops fall back to the classic bot.</p>
+                                    </div>
+                                </div>
+                                <div className="dx-kpis" style={{ marginBottom: 20 }}>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Smart assistant on</p><p className="dx-kpi-value">{agentShops.length}</p><p className="dx-kpi-note">of {businesses.length} shops</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Chats waiting</p><p className={"dx-kpi-value" + (waitingChats ? " attn-text" : "")}>{waitingChats}</p><p className="dx-kpi-note">handed to owners, not answered</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Plan income</p><p className="dx-kpi-value"><small>GHS</small>{money(planIncome)}</p><p className="dx-kpi-note">a month, live shops</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">last 500 orders</p></div>
+                                </div>
+                                <div className="dx-panel">
+                                    {businesses.length === 0 ? <div className="dx-empty"><p>No shops yet.</p></div> : (
+                                        <div className="dx-table-wrap">
+                                            <table className="dx-table">
+                                                <thead><tr><th>Shop</th><th>Kind of shop</th><th>Plan</th><th className="is-right">Fee</th><th>Answered by</th><th className="is-right">Waiting</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                                                <tbody>
+                                                    {businesses.map(biz => {
+                                                        const w = assistant.waitingByShop[biz.name] || 0;
+                                                        return (
+                                                            <tr key={biz.id}>
+                                                                <td><div className="dx-row" style={{ flexWrap: "nowrap", gap: 10 }}><div className="dx-avatar">{shopInitial(biz.name)}</div><div style={{ minWidth: 0 }}><div className="dx-cell-main truncate">{biz.name}</div><div className="dx-cell-sub">{statusTag(biz.status || "pending")}</div></div></div></td>
+                                                                <td>{industryLabel(biz.industry)}</td>
+                                                                <td>{planOf(biz) ? <>{planOf(biz).name} <span className="dx-cell-sub num">GHS {money(planOf(biz).price_ghs)}</span></> : (biz.plan || "—")}</td>
+                                                                <td className="is-right num">{parseFloat(biz.transaction_fee_pct ?? 2)}%</td>
+                                                                <td>{engineTag(biz)}</td>
+                                                                <td className="is-right">{w ? <span className="dx-count">{w}</span> : <span className="faint num">0</span>}</td>
+                                                                <td className="is-right"><button type="button" className="dx-btn is-sm" onClick={() => { setShopError(""); setEditShop({ name: biz.name, plan: biz.plan || "starter", ai_engine: biz.ai_engine || "legacy", industry: biz.industry || "restaurant", transaction_fee_pct: biz.transaction_fee_pct ?? 2 }); }}>Change</button></td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
                         {activePage === "botcontrol" && (
                             <div>
                                 <div className="dx-page-head">
@@ -1148,6 +1249,40 @@ export default function Admin() {
                     </div>
                 </main>
             </div>
+
+            {editShop && (
+                <div className="dx-overlay" onClick={e => { if (e.target === e.currentTarget) setEditShop(null); }}>
+                    <form className="dx-sheet" role="dialog" aria-modal="true" aria-label={"AI assistant for " + editShop.name} onSubmit={saveShopAssistant}>
+                        <div className="dx-sheet-head">
+                            <h2 className="dx-title-sm" style={{ margin: 0 }}>{editShop.name}</h2>
+                            <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => setEditShop(null)}><Icon name="close" /></button>
+                        </div>
+                        <div className="dx-sheet-body dx-stack" style={{ gap: 14 }}>
+                            <div className="dx-field"><span className="dx-label">Answered by</span>
+                                <div className="dx-seg" role="radiogroup" aria-label="Answered by" style={{ alignSelf: "flex-start" }}>
+                                    <button type="button" role="radio" aria-checked={editShop.ai_engine === "agent"} aria-pressed={editShop.ai_engine === "agent"} onClick={() => setEditShop({ ...editShop, ai_engine: "agent" })}>Smart assistant</button>
+                                    <button type="button" role="radio" aria-checked={editShop.ai_engine !== "agent"} aria-pressed={editShop.ai_engine !== "agent"} onClick={() => setEditShop({ ...editShop, ai_engine: "legacy" })}>Classic bot</button>
+                                </div></div>
+                            <label className="dx-field"><span className="dx-label">Plan</span>
+                                <select className="dx-select" value={editShop.plan} onChange={e => setEditShop({ ...editShop, plan: e.target.value })}>
+                                    {assistant.plans.map(pl => <option key={pl.id} value={pl.id}>{pl.name}, GHS {money(pl.price_ghs)} a month</option>)}
+                                </select>
+                                <span className="dx-hint">{planById[editShop.plan]?.description || ""}</span></label>
+                            <label className="dx-field"><span className="dx-label">Kind of shop</span>
+                                <select className="dx-select" value={editShop.industry} onChange={e => setEditShop({ ...editShop, industry: e.target.value })}>
+                                    {assistant.industries.map(i => <option key={i.id} value={i.id}>{industryLabel(i.id)}</option>)}
+                                </select></label>
+                            <label className="dx-field"><span className="dx-label">Fee on paid orders (%)</span>
+                                <input className="dx-input num" type="number" min="0" max="20" step="0.5" value={editShop.transaction_fee_pct} onChange={e => setEditShop({ ...editShop, transaction_fee_pct: e.target.value })} /></label>
+                            {shopError && <p className="dx-msg is-error" role="alert">{shopError}</p>}
+                        </div>
+                        <div className="dx-sheet-foot">
+                            <button type="button" className="dx-btn" onClick={() => setEditShop(null)}>Cancel</button>
+                            <button type="submit" className="dx-btn is-primary" disabled={shopSaving}>{shopSaving ? "Saving…" : "Save"}</button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {showCreateVendorModal && (
                 <div className="dx-overlay" onClick={closeCreateVendorModal}>

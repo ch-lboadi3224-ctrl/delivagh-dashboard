@@ -26,9 +26,10 @@ export function SiteNav({ back = false }) {
                 ) : (
                     <>
                         <nav className="st-links" aria-label="Sections">
-                            <a href="#how">How it works</a>
-                            <a href="#features">What you get</a>
-                            <a href="#pricing">Pricing</a>
+                            <a href="/#features">What it does</a>
+                            <a href="/#how">How it works</a>
+                            <a href="/#pricing">Pricing</a>
+                            <a href="/#faq">Questions</a>
                         </nav>
                         <div className="st-nav-cta">
                             <a href="/login" className="dx-btn is-ghost">Sign in</a>

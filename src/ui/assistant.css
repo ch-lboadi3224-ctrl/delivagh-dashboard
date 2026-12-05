@@ -161,3 +161,16 @@
 @media (prefers-reduced-motion: reduce) {
     .dx-split span { transition: none; }
 }
+
+/* ---------- Admin: AI assistant strip on the overview ---------- */
+.dx-ai-strip { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.4fr); }
+.dx-ai-strip > div { padding: 16px 18px; }
+.dx-ai-strip > div + div { border-left: 1px solid var(--line); }
+.dx-ai-num { margin: 4px 0 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.dx-ai-num small { font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+.dx-ai-plans .dx-row { margin-top: 8px; }
+.dx-ai-plans .dx-tag b { margin-left: 4px; font-weight: 700; }
+@media (max-width: 860px) {
+    .dx-ai-strip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .dx-ai-strip > .dx-ai-plans { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+}

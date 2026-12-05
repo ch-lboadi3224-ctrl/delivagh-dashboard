@@ -1,6 +1,6 @@
 /* Public pages (landing, privacy, terms) built on the dashboard tokens in dash.css. */
 
-.st { font-size: 15px; overflow-x: clip; }
+.st { font-size: 16px; overflow-x: clip; }
 .st a { color: inherit; }
 .st-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
 
@@ -31,18 +31,72 @@
 .st-facts li { display: inline-flex; align-items: center; gap: 6px; }
 .st-facts svg { color: var(--accent); }
 
-/* Hero visual: a chat and the ticket it turns into */
-.st-demo { position: relative; padding: 0 0 176px; }
-.st-demo .dx-phone { width: min(380px, 92%); background: #ece5d8; box-shadow: var(--shadow-pop); }
-.st-demo-ticket { position: absolute; right: 0; bottom: 0; width: min(300px, 78%); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop); padding: 14px 16px 12px; animation: dx-pop 500ms 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.st-demo-ticket::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--attn); }
-.st-demo-ticket header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.st-demo-ticket header strong { font-size: 15px; }
-.st-demo-ticket ul { list-style: none; margin: 10px 0; padding: 0; font-size: 13.5px; display: grid; gap: 4px; }
-.st-demo-ticket footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
-.st-demo-ticket .dx-btn { pointer-events: none; }
+/* Hero visual: the assistant's chat for a picked kind of shop, and the handoff alert */
+.st-demo { position: relative; padding-bottom: 72px; justify-self: center; width: min(420px, 100%); }
+.st-demo-tabs { display: flex; gap: 4px; padding: 4px; margin: 0 0 14px; background: var(--surface-2); border-radius: 12px; overflow-x: auto; scrollbar-width: none; }
+.st-demo-tabs button { flex: 1; white-space: nowrap; height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.st-demo-tabs button:hover { color: var(--ink); }
+.st-demo-tabs button[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--line); }
+.st-demo .dx-phone { width: 100%; min-height: 330px; background: #ece5d8; box-shadow: var(--shadow-pop); }
+.st-demo .dx-phone .msg { animation: dx-pop 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.st-demo-card { position: absolute; left: -28px; bottom: 0; display: flex; gap: 12px; align-items: center; max-width: 290px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--attn-line); border-radius: var(--radius); box-shadow: var(--shadow-pop); animation: dx-pop 500ms 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.st-demo-card strong { display: block; font-size: 14px; }
+.st-demo-card span:not(.st-demo-card-icon) { font-size: 12.5px; color: var(--ink-2); }
+.st-demo-card-icon { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--attn-soft); color: var(--attn); }
+
+/* "Made for" band */
+.st-band { border-top: 1px solid var(--line); }
+.st-band .st-wrap { display: flex; align-items: center; gap: 20px 32px; padding-top: 22px; padding-bottom: 22px; flex-wrap: wrap; }
+.st-band-label { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.st-band ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.st-band li { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); }
+.st-band svg { color: var(--accent); }
+
+/* What it does: six plain cells split by hairlines */
+.st-features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
+.st-features li { padding: 26px 28px 30px 0; border-bottom: 1px solid var(--line); }
+.st-features li:not(:nth-child(3n + 1)) { padding-left: 28px; border-left: 1px solid var(--line); }
+.st-feat-icon { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 18px; }
+.st-features h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 8px; }
+.st-features p { margin: 0; color: var(--ink-2); line-height: 1.6; text-wrap: pretty; }
+
+/* Owner section */
+.st-owner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
+.st-owner-lede { margin: 18px 0 0; color: var(--ink-2); font-size: 16px; line-height: 1.6; max-width: 46ch; text-wrap: pretty; }
+.st-owner-lede a { color: var(--accent); font-weight: 600; }
+.st-checks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; }
+.st-checks li { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.st-checks svg { color: var(--accent); flex: none; }
+.st-owner-phone { justify-self: center; width: min(380px, 100%); }
+
+/* Plans */
+.st-plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.st-plan { display: flex; flex-direction: column; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.st-plan.is-popular { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); }
+.st-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.st-plan h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.st-plan-for { margin: 6px 0 22px; color: var(--ink-2); font-size: 14px; min-height: 2.8em; }
+.st-plan .st-amount { font-size: clamp(40px, 4vw, 48px); }
+.st-plan-fee { margin: 6px 0 22px; font-size: 13.5px; color: var(--ink-2); font-weight: 600; }
+.st-plan .dx-btn { height: 46px; }
+.st-plan .st-price-list { padding: 22px 0 0; margin-top: 22px; border-top: 1px solid var(--line); gap: 12px; align-content: start; }
+.st-plan .st-price-list li { font-size: 14.5px; }
+
+/* FAQ */
+.st-faq-wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
+.st-faq { border-top: 1px solid var(--ink); }
+.st-faq details { border-bottom: 1px solid var(--line); }
+.st-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; cursor: pointer; list-style: none; }
+.st-faq summary::-webkit-details-marker { display: none; }
+.st-faq summary svg { flex: none; color: var(--ink-3); transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.st-faq details[open] summary svg { transform: rotate(45deg); color: var(--accent); }
+.st-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.st-faq details p { margin: -6px 0 20px; color: var(--ink-2); line-height: 1.65; max-width: 60ch; }
+.st-demo-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Sections */
+.st section[id] { scroll-margin-top: 72px; }
+.st .dx-hint { color: var(--ink-2); }
 .st-section { padding: clamp(64px, 9vw, 112px) 0; border-top: 1px solid var(--line); }
 .st-section.is-tint { background: var(--surface-2); }
 .st-head { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px 64px; align-items: end; margin-bottom: clamp(36px, 5vw, 56px); }
@@ -103,7 +157,8 @@
 .st-reveal.is-in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
     .st-reveal { opacity: 1; transform: none; transition: none; }
-    .st-demo-ticket { animation: none; }
+    .st-demo-card, .st-demo .dx-phone .msg { animation: none; }
+    .st-faq summary svg { transition: none; }
 }
 
 /* Legal documents */
@@ -142,7 +197,14 @@
 @media (max-width: 960px) {
     .st-links { display: none; }
     .st-hero .st-wrap { grid-template-columns: minmax(0, 1fr); }
-    .st-demo { max-width: 460px; }
+    .st-demo { justify-self: start; }
+    .st-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .st-features li:not(:nth-child(3n + 1)) { padding-left: 0; border-left: 0; }
+    .st-features li:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--line); }
+    .st-owner, .st-faq-wrap { grid-template-columns: minmax(0, 1fr); }
+    .st-owner-phone { justify-self: start; }
+    .st-plans { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+    .st-plan-for { min-height: 0; }
     .st-head { grid-template-columns: minmax(0, 1fr); }
     .st-how { grid-template-columns: minmax(0, 1fr); }
     .st-how li, .st-how li + li { padding: 22px 0; border-left: 0; border-bottom: 1px solid var(--line); }
@@ -158,7 +220,11 @@
     .st-nav-cta .dx-btn { height: 36px; padding: 0 12px; font-size: 13.5px; }
     .st-rows li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     .st-actions .dx-btn { flex: 1 1 100%; }
-    .st-demo-ticket { position: relative; width: 92%; margin: -40px 0 0 auto; }
     .st-demo { padding-bottom: 0; }
+    .st-demo-card { position: relative; left: auto; margin: -24px 0 0 auto; width: 88%; }
+    .st-features { grid-template-columns: minmax(0, 1fr); }
+    .st-features li, .st-features li:nth-child(even) { padding: 22px 0; border-left: 0; }
+    .st-band .st-wrap { gap: 12px; }
+    .st-band ul { gap: 8px 18px; font-size: 14px; }
     .st-foot .st-wrap { flex-direction: column; align-items: flex-start; }
 }
