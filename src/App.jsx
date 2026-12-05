@@ -6,6 +6,9 @@ import Signup from "./Signup";
 import Onboarding from "./Onboarding";
 import CompleteVendorProfile from "./CompleteVendorProfile";
 import Icon from "./ui/Icon";
+import { isPlan, isShopType } from "./plans";
+import { validatePassword } from "./authValidators";
+import AuthShell, { HELP_WHATSAPP } from "./ui/AuthShell";
 import "./ui/dash.css";
 import "./ui/assistant.css";
 import Chats from "./pages/Chats";
@@ -692,59 +695,34 @@ export default function App() {
                 const pendingName = meta.pending_business_name;
                 const pendingPhone = meta.pending_business_phone;
                 if (pendingName && pendingPhone) {
-                    const { error: insErr } = await supabase.from("businesses").insert([{
+                    const baseRow = {
                         name: String(pendingName).trim(),
                         phone: String(pendingPhone).trim(),
                         user_id: user.id,
                         status: "pending",
-                    }]);
+                    };
+                    // Plan and shop type picked at sign-up travel in the account metadata.
+                    const extra = {};
+                    if (isPlan(meta.pending_plan)) extra.plan = meta.pending_plan;
+                    if (isShopType(meta.pending_industry)) extra.industry = meta.pending_industry;
+                    let { error: insErr } = await supabase.from("businesses").insert([{ ...baseRow, ...extra }]);
+                    if (insErr && Object.keys(extra).length && /plan|industry/i.test(insErr.message || "")) {
+                        ({ error: insErr } = await supabase.from("businesses").insert([baseRow]));
+                    }
                     if (!insErr) {
                         await supabase.auth.updateUser({
-                            data: { pending_business_name: null, pending_business_phone: null },
+                            data: { pending_business_name: null, pending_business_phone: null, pending_plan: null, pending_industry: null },
                         });
-                        const { data: data2 } = await supabase.from("businesses").select("*").eq("user_id", user.id).limit(1);
-                        if (data2 && data2.length > 0) {
-                            const biz = data2[0];
-                            const name = biz.name;
-                            setBusinessName(name);
-                            businessNameRef.current = name;
-                            const { data: menuData } = await supabase.from("menus").select("*").eq("business_name", name).order("created_at", { ascending: false });
-                            if (menuData) setMenuItems(menuData);
-                            const { data: sd } = await supabase
-                                .from("business_settings")
-                                .select("*")
-                                .eq("business_name", name)
-                                .maybeSingle();
-                            if (sd) {
-                                setSettings(prev => ({
-                                    ...prev,
-                                    auto_accept: !!sd.auto_accept,
-                                    is_open: sd.is_open ?? true,
-                                    open_time: sd.opening_time || prev.open_time,
-                                    close_time: sd.closing_time || prev.close_time,
-                                }));
-                            }
-                            const done = localStorage.getItem("onboarding_done_" + user.id) === "true";
-                            if (done) {
-                                setOnboardingDone(true);
-                            } else {
-                                const hasMenu = !!(menuData && menuData.length > 0);
-                                const { data: existingOrders } = await supabase
-                                    .from("orders")
-                                    .select("id")
-                                    .eq("business_name", name)
-                                    .limit(1);
-                                const hasOrders = !!(existingOrders && existingOrders.length > 0);
-                                if (hasMenu || hasOrders) {
-                                    localStorage.setItem("onboarding_done_" + user.id, "true");
-                                    setOnboardingDone(true);
-                                } else {
-                                    setOnboardingDone(false);
-                                }
-                            }
-                            setOnboardingChecked(true);
-                            return;
-                        }
+                        // The email is confirmed and the shop is saved. New shops wait for approval.
+                        const msg = "Your email is confirmed and your shop is saved. We check every new shop before it goes live, so you can sign in once it is approved.";
+                        setAuthNotice(msg);
+                        setAccountStatus({ type: "pending", message: msg });
+                        await supabase.auth.signOut();
+                        setUser(null);
+                        setBusinessName("");
+                        businessNameRef.current = "";
+                        setOnboardingChecked(false);
+                        return;
                     }
                 }
                 setBusinessName("");
@@ -1404,71 +1382,81 @@ export default function App() {
 
     if (isPasswordResetMode && !resetPasswordDone) {
         return (
-            <Screen>
-                <div className="dx-card">
-                    <Brand />
-                    <h1 className="dx-title-sm">Set a new password</h1>
-                    <p className="dx-sub" style={{ marginBottom: 20 }}>Use at least 6 characters.</p>
-                    <form className="dx-stack" style={{ gap: 12 }} onSubmit={async e => {
-                        e.preventDefault();
-                        setResetPasswordError("");
-                        if (!resetPassword) { setResetPasswordError("Enter a new password."); return; }
-                        if (resetPassword.length < 6) { setResetPasswordError("Password must be at least 6 characters."); return; }
-                        if (resetPassword !== resetConfirmPassword) { setResetPasswordError("The passwords don't match."); return; }
-                        setResetPasswordLoading(true);
-                        const { error } = await supabase.auth.updateUser({ password: resetPassword });
-                        if (error) {
-                            setResetPasswordError(error.message);
-                            setResetPasswordLoading(false);
-                            return;
-                        }
-                        await supabase.auth.signOut({ scope: 'others' });
-                        setResetPasswordDone(true);
+            <AuthShell>
+                <form className="dx-stack" style={{ gap: 16 }} noValidate onSubmit={async e => {
+                    e.preventDefault();
+                    setResetPasswordError("");
+                    if (!resetPassword) { setResetPasswordError("Enter a new password."); return; }
+                    { const pw = validatePassword(resetPassword); if (!pw.ok) { setResetPasswordError(pw.message); return; } }
+                    if (resetPassword !== resetConfirmPassword) { setResetPasswordError("The passwords don't match."); return; }
+                    setResetPasswordLoading(true);
+                    const { error } = await supabase.auth.updateUser({ password: resetPassword });
+                    if (error) {
+                        setResetPasswordError(error.message);
                         setResetPasswordLoading(false);
-                        setTimeout(async () => {
-                            await supabase.auth.signOut();
-                            setIsPasswordResetMode(false);
-                            setUser(null);
-                            setPage('login');
-                        }, 3000);
-                    }}>
-                        <label className="dx-field"><span className="dx-label">New password</span>
-                            <input className="dx-input" type="password" autoComplete="new-password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} /></label>
-                        <label className="dx-field"><span className="dx-label">Confirm new password</span>
-                            <input className="dx-input" type="password" autoComplete="new-password" value={resetConfirmPassword} onChange={e => setResetConfirmPassword(e.target.value)} /></label>
-                        {resetPasswordError && <p className="dx-msg is-error" role="alert">{resetPasswordError}</p>}
-                        <button type="submit" className="dx-btn is-primary is-lg is-block" disabled={resetPasswordLoading}>{resetPasswordLoading ? "Saving…" : "Set new password"}</button>
-                    </form>
-                </div>
-            </Screen>
+                        return;
+                    }
+                    await supabase.auth.signOut({ scope: "others" });
+                    setResetPasswordDone(true);
+                    setResetPasswordLoading(false);
+                    setTimeout(async () => {
+                        await supabase.auth.signOut();
+                        window.location.replace("/login");
+                    }, 2500);
+                }}>
+                    <div className="dx-auth-head">
+                        <h1 className="dx-title">Set a new password</h1>
+                        <p className="dx-sub">At least 8 characters, with a capital letter and a number.</p>
+                    </div>
+                    <div className="dx-field">
+                        <label className="dx-label" htmlFor="new-password">New password</label>
+                        <input id="new-password" className="dx-input" type="password" autoComplete="new-password" autoFocus value={resetPassword} onChange={e => setResetPassword(e.target.value)} />
+                    </div>
+                    <div className="dx-field">
+                        <label className="dx-label" htmlFor="new-password-2">Type it again</label>
+                        <input id="new-password-2" className="dx-input" type="password" autoComplete="new-password" value={resetConfirmPassword} onChange={e => setResetConfirmPassword(e.target.value)} />
+                    </div>
+                    {resetPasswordError && <p className="dx-msg is-error" role="alert">{resetPasswordError}</p>}
+                    <button type="submit" className="dx-btn is-primary is-lg is-block" disabled={resetPasswordLoading}>{resetPasswordLoading ? "Saving…" : "Save new password"}</button>
+                </form>
+            </AuthShell>
         );
     }
 
     if (isPasswordResetMode && resetPasswordDone) {
         return (
-            <Screen>
-                <div className="dx-loading"><Brand /><p className="accent-text" style={{ fontSize: 15, fontWeight: 600 }}>Password updated</p><p>Taking you to sign in…</p></div>
-            </Screen>
+            <AuthShell>
+                <div className="dx-auth-done" role="status">
+                    <span className="dx-auth-done-icon" aria-hidden="true"><Icon name="check" size={24} /></span>
+                    <div className="dx-auth-head">
+                        <h1 className="dx-title">Password saved</h1>
+                        <p className="dx-sub">Taking you to sign in…</p>
+                    </div>
+                </div>
+            </AuthShell>
         );
     }
 
     if (!user && page === "signup") return <Signup />;
-    if (!user && page !== "signup" && accountStatus) return (
-        <Screen>
-            <div className="dx-card is-wide">
-                <Brand />
-                <p className="dx-crumb" style={{ margin: 0 }}>Account status</p>
-                <h1 className="dx-title-sm" style={{ marginTop: 4 }}>
-                    {accountStatus.type === "verify_email" ? "Confirm your email" : accountStatus.type === "pending" ? "Waiting for approval" : accountStatus.type === "rejected" ? "Application not approved" : "Account suspended"}
-                </h1>
-                <p className="dx-sub" style={{ marginBottom: 22 }}>{accountStatus.message}</p>
-                <div className="dx-row" style={{ flexWrap: "nowrap" }}>
-                    <button type="button" className="dx-btn is-block" style={{ flex: 1 }} onClick={() => { setAccountStatus(null); setAuthNotice(""); }}>Back to sign in</button>
-                    <button type="button" className="dx-btn is-primary" style={{ flex: 1 }} onClick={() => { setAccountStatus(null); setAuthNotice(""); setPage("signup"); }}>Use another account</button>
+    if (!user && page !== "signup" && accountStatus) {
+        const st = accountStatus.type;
+        const title = st === "verify_email" ? "Confirm your email" : st === "pending" ? "We're checking your shop" : st === "rejected" ? "Your shop wasn't approved" : "Your shop is suspended";
+        return (
+            <AuthShell alt={{ text: "New to Delivagh?", href: "/signup", label: "Create an account" }}>
+                <div className="dx-auth-done">
+                    <span className={"dx-auth-done-icon" + (st === "pending" || st === "verify_email" ? " is-attn" : "")} aria-hidden="true"><Icon name={st === "pending" ? "clock" : "help"} size={24} /></span>
+                    <div className="dx-auth-head">
+                        <h1 className="dx-title">{title}</h1>
+                        <p className="dx-sub">{accountStatus.message}</p>
+                    </div>
+                    <div className="dx-row" style={{ flexWrap: "nowrap", gap: 10 }}>
+                        <a className="dx-btn is-lg" style={{ flex: 1 }} href={HELP_WHATSAPP} target="_blank" rel="noreferrer">Message us</a>
+                        <button type="button" className="dx-btn is-primary is-lg" style={{ flex: 1 }} onClick={() => { setAccountStatus(null); setAuthNotice(""); }}>Back to sign in</button>
+                    </div>
                 </div>
-            </div>
-        </Screen>
-    );
+            </AuthShell>
+        );
+    }
     if (!user) return <Login notice={authNotice} />;
 
     // Avoid flashing dashboard before onboarding decision finishes.

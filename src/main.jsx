@@ -21,7 +21,6 @@ import Admin from './Admin.jsx'
 import Landing from './Landing.jsx'
 import Login from './Login.jsx'
 import Signup from './Signup.jsx'
-import Onboarding from './Onboarding.jsx'
 import Privacy from './Privacy.jsx'
 import Terms from './Terms.jsx'
 
@@ -31,14 +30,19 @@ const componentMap = {
   '/':            Landing,
   '/login':       Login,
   '/signup':      Signup,
-  '/onboarding':  Onboarding,
-  '/dashboard':   App,
-  '/admin':       Admin,
-  '/privacy':     Privacy,
-  '/terms':       Terms,
+  // The dashboard decides when a shop needs onboarding and handles reset links.
+  '/onboarding':     App,
+  '/reset-password': App,
+  '/dashboard':      App,
+  '/admin':          Admin,
+  '/privacy':        Privacy,
+  '/terms':          Terms,
 }
 
-const RootComponent = componentMap[normalizedPath] ?? Login
+// Older confirmation and Google links send people to the homepage with a
+// sign-in code. Show the dashboard so they don't land on the homepage signed in.
+const hasAuthReturn = /[?&]code=/.test(window.location.search) || /access_token=|error_description=/.test(window.location.hash)
+const RootComponent = (normalizedPath === '/' && hasAuthReturn) ? App : (componentMap[normalizedPath] ?? Login)
 
 class RootErrorBoundary extends Component {
   constructor(props) {

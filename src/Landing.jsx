@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Icon from "./ui/Icon";
 import { SiteFooter, SiteNav, SitePage } from "./ui/Site";
+import { FEE_PCT, PLANS } from "./plans";
 
 // One short example chat per kind of shop, shown in the hero phone.
 const CHATS = {
@@ -55,11 +56,6 @@ const FEATURES = [
     { icon: "approvals", title: "Careful with medicine", text: "For pharmacies, prescription items wait for a photo and your approval, and it doesn't give medical advice beyond your own notes." },
 ];
 
-const PLANS = [
-    { name: "Starter", price: 100, for: "For shops that sell and answer questions", items: ["Answers customer questions", "Orders and MoMo payments", "Hands chats to you", "Dashboard on phone or laptop"] },
-    { name: "Business", price: 200, for: "Adds bookings and your shop's books", popular: true, items: ["Everything in Starter", "Bookings with reminders", "Sales, expenses and profit", "Reports when you ask on WhatsApp"] },
-    { name: "Growth", price: 300, for: "For bringing customers back", items: ["Everything in Business", "Follow-ups to past customers", "Broadcast offers on WhatsApp", "Marketing help from your assistant"] },
-];
 
 const FAQS = [
     ["Do my customers need to download anything?", "No. They message your shop on WhatsApp the way they already do. You share your WhatsApp link on your status, Instagram or flyers."],
@@ -234,15 +230,15 @@ export default function Landing() {
                         </div>
                         <ul className="st-plans st-reveal">
                             {PLANS.map(p => (
-                                <li key={p.name} className={"st-plan" + (p.popular ? " is-popular" : "")}>
+                                <li key={p.id} className={"st-plan" + (p.popular ? " is-popular" : "")}>
                                     <div className="st-plan-top">
                                         <h3>{p.name}</h3>
                                         {p.popular && <span className="dx-tag is-accent">Recommended</span>}
                                     </div>
                                     <p className="st-plan-for">{p.for}</p>
                                     <div className="st-amount num">GHS {p.price}<small>/month</small></div>
-                                    <p className="st-plan-fee">+ 2% on paid orders</p>
-                                    <a href="/signup" className={"dx-btn is-block" + (p.popular ? " is-primary" : "")}>Start with {p.name}</a>
+                                    <p className="st-plan-fee">+ {FEE_PCT}% on paid orders</p>
+                                    <a href={"/signup?plan=" + p.id} className={"dx-btn is-block" + (p.popular ? " is-primary" : "")}>Start with {p.name}</a>
                                     <ul className="st-price-list">
                                         {p.items.map(t => <li key={t}><Icon name="check" size={17} />{t}</li>)}
                                     </ul>

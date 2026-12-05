@@ -1,0 +1,115 @@
+/* Sign in, sign up and "add your shop". Same paper, ink and green as the homepage. */
+
+.dx-auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 0.85fr); min-height: 100dvh; background: var(--bg); }
+.dx-auth-main { display: flex; flex-direction: column; min-height: 100dvh; min-width: 0; }
+
+.dx-auth-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px clamp(20px, 4vw, 40px); }
+.dx .dx-auth-home { text-decoration: none; font-size: 22px; border-radius: 6px; }
+.dx-auth-alt { margin: 0; font-size: 14px; color: var(--ink-2); }
+.dx-auth-alt .dx-link { font-size: 14px; }
+
+.dx-auth-form { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 20px 40px; }
+.dx-auth-form > div { width: 100%; max-width: 400px; animation: dx-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dx-auth-form.is-wide > div { max-width: 460px; }
+
+.dx-auth-head { margin-bottom: 4px; }
+.dx-auth-head .dx-title { font-size: clamp(28px, 3.2vw, 34px); letter-spacing: -0.035em; }
+.dx-auth-head .dx-sub { font-size: 15px; line-height: 1.5; margin-top: 8px; }
+
+.dx-auth-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding: 18px 20px 24px; }
+.dx-auth-foot a { color: var(--ink-2); font-size: 13px; font-weight: 500; text-decoration: none; }
+.dx-auth-foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.dx-auth-fine { font-size: 12.5px; color: var(--ink-2); text-align: center; margin: 0; text-wrap: pretty; }
+.dx-auth-fine a { color: inherit; font-weight: 600; }
+
+/* Section label inside a long form ("Your plan", "Your shop", "Your login") */
+.dx-auth-group { display: flex; flex-direction: column; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.dx-auth-group + .dx-auth-group { padding-top: 18px; border-top: 1px solid var(--line); }
+.dx-auth-legend { padding: 0; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
+
+/* Plan picker: three radio cards */
+.dx-planpick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dx-planpick label { position: relative; cursor: pointer; }
+.dx-planpick input { position: absolute; opacity: 0; pointer-events: none; }
+.dx-planpick-card {
+    display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 10px 12px 11px;
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    transition: border-color 140ms, background-color 140ms, box-shadow 140ms;
+}
+.dx-planpick-card strong { font-size: 14px; font-weight: 700; color: var(--ink); }
+.dx-planpick-card .num { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.dx-planpick-card .num small { font-size: 11.5px; font-weight: 500; }
+.dx-planpick-card em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.01em; }
+.dx-planpick label:hover .dx-planpick-card { border-color: var(--ink-3); }
+.dx-planpick input:checked + .dx-planpick-card { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.dx-planpick input:focus-visible + .dx-planpick-card { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dx-planpick-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--ink-2); margin: 0; }
+.dx-planpick-note strong { color: var(--ink); font-weight: 600; }
+
+.dx-pw-rules { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-2); }
+.dx-pw-rules li { display: inline-flex; align-items: center; gap: 4px; }
+.dx-pw-rules li.is-ok { color: var(--accent); font-weight: 600; }
+
+/* Done states: "check your email", "we're checking your shop" */
+.dx-auth-done { display: flex; flex-direction: column; gap: 18px; }
+.dx-auth-done-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.dx-auth-done-icon.is-attn { background: var(--attn-soft); color: var(--attn); }
+.dx-auth-next { list-style: none; margin: 0; padding: 0; counter-reset: n; display: flex; flex-direction: column; border-top: 1px solid var(--ink); }
+.dx-auth-next li { counter-increment: n; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 2px 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.dx-auth-next li::before { content: counter(n, decimal-leading-zero); grid-row: span 2; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); padding-top: 2px; }
+.dx-auth-next strong { font-size: 14.5px; font-weight: 600; }
+.dx-auth-next span { font-size: 13.5px; color: var(--ink-2); }
+.dx-auth-next li.is-done strong { color: var(--accent); }
+
+/* Side panel (desktop): warm tint, the same example chats as the homepage */
+.dx-auth-side {
+    position: sticky; top: 0; align-self: start; height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: 26px;
+    padding: 48px clamp(32px, 5vw, 72px);
+    background: var(--surface-2); border-left: 1px solid var(--line);
+}
+.dx-auth-side h2 { font-family: var(--font-display); font-weight: 750; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.08; letter-spacing: -0.035em; margin: 0; max-width: 15ch; text-wrap: balance; color: var(--ink); }
+.dx-auth-side > p { margin: -10px 0 0; color: var(--ink-2); max-width: 40ch; font-size: 15px; line-height: 1.55; }
+.dx-auth-side .dx-phone { box-shadow: var(--shadow-pop); }
+.dx-auth-side .dx-phone .msg { animation: dx-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dx-auth-side .dx-phone .msg:nth-child(3) { animation-delay: 120ms; }
+.dx-auth-side .dx-phone .msg:nth-child(4) { animation-delay: 240ms; }
+.dx-auth-side .dx-phone .msg:nth-child(5) { animation-delay: 360ms; }
+.dx-auth-demo { position: relative; width: min(360px, 100%); }
+.dx-auth-flag {
+    position: absolute; right: -24px; bottom: -22px; display: flex; gap: 10px; align-items: center; max-width: 270px; padding: 11px 13px;
+    background: var(--surface); border: 1px solid var(--attn-line); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+    animation: dx-pop 500ms 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dx-auth-flag strong { display: block; font-size: 13.5px; }
+.dx-auth-flag span:not(.dx-auth-flag-icon) { font-size: 12.5px; color: var(--ink-2); }
+.dx-auth-flag-icon { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--attn-soft); color: var(--attn); }
+
+/* Plan summary in the side panel while signing up */
+.dx-auth-plan { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: var(--shadow); max-width: 380px; }
+.dx-auth-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dx-auth-plan h3 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.dx-auth-plan .dx-amount { font-family: var(--font-display); font-weight: 800; font-size: 34px; letter-spacing: -0.03em; margin: 10px 0 0; }
+.dx-auth-plan .dx-amount small { font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
+.dx-auth-plan-fee { margin: 2px 0 14px; font-size: 13.5px; color: var(--ink-2); }
+.dx-auth-plan ul { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; font-size: 14px; }
+.dx-auth-plan li { display: flex; gap: 8px; align-items: flex-start; }
+.dx-auth-plan li svg { flex: none; color: var(--accent); margin-top: 1px; }
+
+@media (max-width: 1080px) { .dx-auth { grid-template-columns: minmax(0, 1fr) minmax(360px, 0.8fr); } .dx-auth-flag { right: -8px; } }
+@media (max-width: 960px) {
+    .dx-auth { grid-template-columns: minmax(0, 1fr); }
+    .dx-auth-side { display: none; }
+}
+@media (max-width: 860px) {
+    .dx-auth-top { padding: 16px 20px; }
+    .dx-auth-form { align-items: flex-start; padding: 8px 20px 32px; }
+}
+@media (max-width: 400px) {
+    .dx-planpick-card { padding: 9px 9px 10px; }
+    .dx-planpick-card strong { font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dx-auth-form > div, .dx-auth-side .dx-phone .msg, .dx-auth-flag { animation: none; }
+}

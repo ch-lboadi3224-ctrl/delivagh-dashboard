@@ -745,7 +745,7 @@ export default function Admin() {
                                 <div className="dx-page-head">
                                     <div>
                                         <h1 className="dx-title">Approvals</h1>
-                                        <p className="dx-sub">New shops can't take orders until you approve them. Approving adds the shop to the bot.</p>
+                                        <p className="dx-sub">New shops can't take orders until you approve them. Approving adds the shop to the bot and switches on its plan.</p>
                                     </div>
                                 </div>
                                 {pending.length === 0 ? (
@@ -760,10 +760,12 @@ export default function Admin() {
                                                         <div>
                                                             <h2 className="dx-panel-title" style={{ fontSize: 16 }}>{biz.name}</h2>
                                                             <p className="dx-hint">Signed up {new Date(biz.created_at).toLocaleString("en-GH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
-                                                            <dl className="dx-dl" style={{ marginTop: 12, gridTemplateColumns: "80px minmax(0,1fr)" }}>
+                                                            <dl className="dx-dl" style={{ marginTop: 12, gridTemplateColumns: "84px minmax(0,1fr)" }}>
                                                                 {biz.owner_name && <><dt>Owner</dt><dd>{biz.owner_name}</dd></>}
                                                                 <dt>Phone</dt><dd className="num">{biz.phone || "Not given"}</dd>
                                                                 <dt>Email</dt><dd>{String(biz.email || "").includes("@") ? biz.email : "Not loaded"}</dd>
+                                                                {biz.industry && <><dt>Shop type</dt><dd>{industryLabel(biz.industry)}</dd></>}
+                                                                {biz.plan && <><dt>Plan</dt><dd>{planOf(biz) ? `${planOf(biz).name}, GHS ${planOf(biz).price_ghs}/month` : biz.plan}</dd></>}
                                                                 {biz.bot_type && <><dt>Type</dt><dd style={{ textTransform: "capitalize" }}>{String(biz.bot_type).replace("_", " ")}</dd></>}
                                                             </dl>
                                                         </div>
