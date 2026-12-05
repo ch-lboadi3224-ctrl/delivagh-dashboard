@@ -35,6 +35,11 @@ const PATHS = {
     bike: <><circle cx="6" cy="16.5" r="3" /><circle cx="18" cy="16.5" r="3" /><path d="M6 16.5 9.5 9h5l3.5 7.5M12 16.5l-2.5-7.5M14 5.5h2.5" /></>,
     bag: <><path d="M5 8h14l-1 12H6z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /></>,
     more: <><circle cx="5.5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18.5" cy="12" r="1.2" /></>,
+    chat: <><path d="M4.5 18.5V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H8.5z" /><path d="M8.5 9.5h7M8.5 12.5h4.5" /></>,
+    calendar: <><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
+    help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></>,
+    wallet: <><path d="M4.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a1.5 1.5 0 0 1 0-3h11" /><path d="M16 13.5h.01" /></>,
+    sparkle: <><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1-5.1-1.9 5.1-1.9z" /><path d="M18.5 16v4M16.5 18h4" /></>,
 };
 
 export default function Icon({ name, size = 18, strokeWidth = 1.7, ...rest }) {

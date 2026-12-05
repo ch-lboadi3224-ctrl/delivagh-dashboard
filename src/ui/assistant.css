@@ -1,0 +1,163 @@
+/* Pages for the AI assistant: Chats, Bookings, FAQs, Money, Assistant settings.
+   Extends dash.css; same tokens, same one-accent rule. Amber = waiting on you. */
+
+.dx-seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--line); }
+.dx-status-pill.is-attn { border-color: var(--attn-line); background: var(--attn-soft); color: var(--attn); }
+.dx-status-pill.is-attn .dx-count { background: var(--attn); color: #fff; }
+
+.dx-chip {
+    height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface);
+    color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; text-transform: capitalize; cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.dx-chip:hover { border-color: var(--ink-3); color: var(--ink); }
+.dx-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Chats: queue + thread ---------- */
+.dx-inbox { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; height: calc(100dvh - 210px); min-height: 480px; }
+.dx-inbox > .dx-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dx-inbox-tools { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-bottom: 1px solid var(--line); }
+.dx-inbox-tools .dx-seg { align-self: flex-start; }
+.dx-inbox-rows { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+.dx-inbox-row {
+    width: 100%; display: flex; gap: 10px; align-items: center; padding: 10px; border: 0; border-radius: var(--radius-sm);
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease;
+}
+.dx-inbox-row:hover { background: var(--surface-2); }
+.dx-inbox-row[aria-current="true"] { background: var(--accent-soft); }
+.dx-inbox-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.dx-inbox-name { font-weight: 600; font-size: 14px; }
+
+.dx-thread-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.dx-thread-body {
+    list-style: none; margin: 0; padding: 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    background: var(--bg);
+}
+.dx-thread-sys { align-self: center; font-size: 12px; color: var(--ink-3); padding: 3px 10px; border-radius: 999px; background: var(--surface-2); margin: 6px 0; text-align: center; }
+.dx-bubble-row { display: flex; }
+.dx-bubble-row.is-customer { justify-content: flex-start; }
+.dx-bubble-row.is-bot, .dx-bubble-row.is-owner { justify-content: flex-end; }
+.dx-msg-bubble {
+    max-width: min(72%, 520px); padding: 8px 12px 6px; border-radius: 14px; background: var(--surface);
+    border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(60, 50, 30, 0.04);
+}
+.dx-msg-bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dx-msg-bubble time { display: block; text-align: right; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.dx-msg-who { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--ink-3); margin-bottom: 2px; }
+.is-customer .dx-msg-bubble { border-bottom-left-radius: 4px; }
+.is-bot .dx-msg-bubble { background: var(--accent-soft); border-color: var(--accent-line); border-bottom-right-radius: 4px; }
+.is-bot .dx-msg-who { color: var(--accent); }
+.is-owner .dx-msg-bubble { background: var(--attn-soft); border-color: var(--attn-line); border-bottom-right-radius: 4px; }
+.is-owner .dx-msg-who { color: var(--attn); }
+.dx-composer { display: flex; gap: 10px; align-items: flex-end; padding: 12px; border-top: 1px solid var(--line); }
+.dx-composer .dx-textarea { flex: 1; min-height: 44px; resize: none; }
+
+/* ---------- Bookings: day strip + agenda ---------- */
+.dx-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(58px, 1fr); gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+.dx-days::-webkit-scrollbar { display: none; }
+.dx-day {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+.dx-day:hover { border-color: var(--ink-3); }
+.dx-day[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.dx-day-wd { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.dx-day-n { font-size: 20px; font-weight: 700; color: var(--ink); font-family: var(--font-display); }
+.dx-day[aria-selected="true"] .dx-day-n { color: var(--accent); }
+.dx-day-dot { min-width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; font-weight: 700; border-radius: 6px; }
+.dx-day-dot.is-on { background: var(--accent); color: var(--accent-ink); }
+
+.dx-agenda { list-style: none; margin: 0; padding: 0; }
+.dx-agenda-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; flex-wrap: wrap; }
+.dx-agenda-row + .dx-agenda-row { border-top: 1px solid var(--line); }
+.dx-agenda-row.is-cancelled { opacity: 0.55; }
+.dx-agenda-row.is-cancelled .dx-cell-main { text-decoration: line-through; }
+.dx-agenda-time { width: 64px; font-size: 17px; font-weight: 700; font-family: var(--font-display); display: flex; flex-direction: column; line-height: 1.15; }
+.dx-agenda-time small { font-size: 11.5px; font-weight: 600; color: var(--ink-3); font-family: var(--font); }
+
+/* ---------- FAQs ---------- */
+.dx-faqs { list-style: none; margin: 0; padding: 0; }
+.dx-faq { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; }
+.dx-faq + .dx-faq { border-top: 1px solid var(--line); }
+.dx-faq-q { margin: 0 0 4px; font-weight: 700; }
+.dx-faq-a { margin: 0; color: var(--ink-2); white-space: pre-wrap; text-wrap: pretty; }
+
+/* ---------- Money ---------- */
+.dx-profit { padding: 20px 22px; }
+.dx-profit-value { margin: 4px 0 16px; font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.dx-profit-value small { font-size: 16px; font-weight: 600; color: var(--ink-3); margin-right: 6px; letter-spacing: 0; }
+.dx-profit-value.is-neg { color: var(--danger); }
+.dx-split { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+.dx-split span { display: block; height: 100%; transition: width 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dx-split .is-exp, .dx-split-legend .is-exp { background: var(--attn); }
+.dx-split .is-fee, .dx-split-legend .is-fee { background: var(--ink-3); }
+.dx-split .is-profit, .dx-split-legend .is-profit { background: var(--accent); }
+.dx-split-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+.dx-split-legend dt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.dx-split-legend dt i { width: 8px; height: 8px; border-radius: 2px; }
+.dx-split-legend dd { margin: 2px 0 0; font-weight: 700; font-size: 15px; }
+.dx-split-legend dd.dx-cell-sub { font-weight: 500; font-size: 12px; }
+
+.dx-ledger { list-style: none; margin: 0; padding: 0; }
+.dx-ledger-row { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
+.dx-ledger-row + .dx-ledger-row { border-top: 1px solid var(--line); }
+.dx-ledger-kind { width: 84px; flex: none; font-size: 12px; font-weight: 700; text-transform: capitalize; padding: 3px 8px; border-radius: 6px; text-align: center; }
+.dx-ledger-kind.is-sale { background: var(--accent-soft); color: var(--accent); }
+.dx-ledger-kind.is-exp { background: var(--attn-soft); color: var(--attn); }
+.dx-price.is-neg { color: var(--ink-2); }
+
+/* ---------- Assistant settings ---------- */
+.dx-assist { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.dx-engine {
+    display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; border-radius: var(--radius);
+    border: 1px solid var(--line-strong); background: var(--surface); color: inherit; font: inherit; cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.dx-assist .dx-choice-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.dx-engine:hover { border-color: var(--ink-3); }
+.dx-engine strong { font-size: 15px; }
+.dx-engine > span:last-child { font-size: 13px; color: var(--ink-2); text-wrap: pretty; }
+.dx-engine-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); }
+.dx-engine[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.dx-engine[aria-checked="true"] strong { color: var(--accent); }
+.dx-engine[aria-checked="true"] .dx-engine-icon { background: var(--accent); color: var(--accent-ink); }
+.dx-plan { padding: 20px; position: sticky; top: 84px; }
+.dx-plan-name { margin: 2px 0 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.dx-plan-price { margin: 2px 0 2px; font-size: 18px; font-weight: 700; }
+.dx-plan-price small { font-size: 12px; color: var(--ink-3); font-weight: 600; margin-left: 2px; }
+.dx-plan-mods { list-style: none; margin: 16px 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.dx-plan-mods li { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.dx-plan-mods li.is-on { color: var(--ink); }
+.dx-plan-mods li.is-on svg { color: var(--accent); }
+
+/* ---------- More sheet for the phone tab bar ---------- */
+.dx-more-list { list-style: none; margin: 0; padding: 0; }
+.dx-more-list button {
+    width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 6px; border: 0; background: none; color: inherit;
+    font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; border-radius: var(--radius-sm);
+}
+.dx-more-list li + li button { border-top: 1px solid var(--line); border-radius: 0; }
+.dx-more-list button[aria-current="page"] { color: var(--accent); }
+.dx-more-list .dx-count { margin-left: auto; }
+
+@media (max-width: 1100px) {
+    .dx-assist { grid-template-columns: minmax(0, 1fr); }
+    .dx-plan { position: static; }
+}
+@media (max-width: 860px) {
+    .dx-inbox { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+    .dx-inbox > .dx-panel { max-height: none; }
+    .dx-inbox.has-open .dx-inbox-list { display: none; }
+    .dx-inbox:not(.has-open) .dx-thread { display: none; }
+    .dx-inbox.has-open .dx-thread { height: calc(100dvh - 230px - env(safe-area-inset-bottom)); }
+    .dx-msg-bubble { max-width: 85%; }
+    .dx-split-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dx-profit-value { font-size: 36px; }
+    .dx-agenda-row { padding: 12px 14px; }
+    .dx-ledger-row { padding: 12px 14px; }
+    .dx-ledger-kind { width: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dx-split span { transition: none; }
+}

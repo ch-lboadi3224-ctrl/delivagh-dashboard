@@ -7,6 +7,13 @@ import Onboarding from "./Onboarding";
 import CompleteVendorProfile from "./CompleteVendorProfile";
 import Icon from "./ui/Icon";
 import "./ui/dash.css";
+import "./ui/assistant.css";
+import Chats from "./pages/Chats";
+import Bookings from "./pages/Bookings";
+import Faqs from "./pages/Faqs";
+import Money from "./pages/Money";
+import Assistant from "./pages/Assistant";
+import { vendorApi } from "./pages/vendorApi";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "https://api.delivagh.app";
 const API = BACKEND_URL;
@@ -84,6 +91,8 @@ export default function App() {
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({ total: 0, pending: 0, confirmed: 0, delivered: 0, revenue: 0, unpaidRevenue: 0 });
     const [activePage, setActivePage] = useState("overview");
+    const [waitingChats, setWaitingChats] = useState(0);
+    const [moreOpen, setMoreOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("all");
     const [selectedCustomer, setSelectedCustomer] = useState(null);
     const [businessName, setBusinessName] = useState("");
@@ -138,6 +147,16 @@ export default function App() {
     const [showNotifPanel, setShowNotifPanel] = useState(false);
     const [authNotice, setAuthNotice] = useState("");
     const [accountStatus, setAccountStatus] = useState(null); // { type, message }
+
+    // Count of chats handed to the owner, for the Chats badge on every page.
+    useEffect(() => {
+        if (!user) return;
+        let alive = true;
+        const poll = () => vendorApi("/chats?status=human").then(r => { if (alive) setWaitingChats(r.chats.length); }).catch(() => {});
+        poll();
+        const t = setInterval(poll, 30000);
+        return () => { alive = false; clearInterval(t); };
+    }, [user]);
     const [needsVendorProfile, setNeedsVendorProfile] = useState(false);
     // ── ONBOARDING ──
     const [onboardingDone, setOnboardingDone] = useState(false);
@@ -1330,12 +1349,22 @@ export default function App() {
     const navItems = [
         { id: "overview", label: "Today", icon: "today" },
         { id: "pending", label: "Orders", icon: "orders", badge: stats.pending },
+        { id: "chats", label: "Chats", icon: "chat", badge: waitingChats },
+        { id: "bookings", label: "Bookings", icon: "calendar" },
         { id: "menu", label: "Menu", icon: "menu" },
         { id: "customers", label: "Customers", icon: "customers" },
+        { id: "money", label: "Money", icon: "wallet" },
+        { id: "faqs", label: "FAQs", icon: "help" },
         { id: "insights", label: "Insights", icon: "insights" },
+        { id: "assistant", label: "AI assistant", icon: "sparkle" },
         { id: "settings", label: "Settings", icon: "settings" },
     ];
-    const goTo = id => { setActivePage(id); if (id === "pending") setActiveTab("all"); window.scrollTo({ top: 0 }); };
+    // Phones get four tabs plus More; the rest open in a sheet.
+    const PHONE_TABS = ["overview", "pending", "chats", "menu"];
+    const phoneTabs = navItems.filter(i => PHONE_TABS.includes(i.id));
+    const moreItems = navItems.filter(i => !PHONE_TABS.includes(i.id));
+    const moreActive = moreItems.some(i => i.id === activePage);
+    const goTo = id => { setActivePage(id); setMoreOpen(false); if (id === "pending") setActiveTab("all"); window.scrollTo({ top: 0 }); };
 
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -2187,6 +2216,12 @@ export default function App() {
                             </div>
                         )}
 
+                        {activePage === "chats" && <Chats notify={addNotif} onWaitingChange={setWaitingChats} />}
+                        {activePage === "bookings" && <Bookings notify={addNotif} />}
+                        {activePage === "faqs" && <Faqs notify={addNotif} />}
+                        {activePage === "money" && <Money notify={addNotif} />}
+                        {activePage === "assistant" && <Assistant notify={addNotif} />}
+
                         {/* SETTINGS */}
                         {activePage === "settings" && (
                             <div>
@@ -2364,15 +2399,38 @@ export default function App() {
             </div>
 
             {/* BOTTOM TABS (phones) */}
-            <nav className="dx-tabs-bar" style={{ "--tabs": navItems.length }} aria-label="Main navigation">
-                {navItems.map(item => (
+            <nav className="dx-tabs-bar" style={{ "--tabs": phoneTabs.length + 1 }} aria-label="Main navigation">
+                {phoneTabs.map(item => (
                     <button key={item.id} type="button" className="dx-tab" aria-current={activePage === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>
                         <Icon name={item.icon} size={21} />
                         {item.label}
                         {item.badge > 0 && <span className="dx-count">{item.badge}</span>}
                     </button>
                 ))}
+                <button type="button" className="dx-tab" aria-current={moreActive ? "page" : undefined} aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
+                    <Icon name="more" size={21} />
+                    More
+                </button>
             </nav>
+            {moreOpen && (
+                <div className="dx-overlay" onClick={e => { if (e.target === e.currentTarget) setMoreOpen(false); }}>
+                    <div className="dx-sheet" role="dialog" aria-modal="true" aria-label="More pages">
+                        <div className="dx-sheet-head">
+                            <h2 className="dx-title-sm" style={{ margin: 0 }}>More</h2>
+                            <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => setMoreOpen(false)}><Icon name="close" /></button>
+                        </div>
+                        <div className="dx-sheet-body" style={{ paddingTop: 4 }}>
+                            <ul className="dx-more-list">
+                                {moreItems.map(item => (
+                                    <li key={item.id}><button type="button" aria-current={activePage === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>
+                                        <Icon name={item.icon} size={20} />{item.label}{item.badge > 0 && <span className="dx-count">{item.badge}</span>}
+                                    </button></li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
