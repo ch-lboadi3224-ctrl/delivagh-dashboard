@@ -571,14 +571,8 @@ export default function App() {
             } else {
                 // Admin-created vendors may not be linked by user_id yet.
                 // Resolve business_name from registered_businesses without filtering by missing columns.
-                const { data: regData } = await supabase
-                    .from("registered_businesses")
-                    .select("business_name")
-                    .limit(10);
-                businessNameFromDirectory = regData?.[0]?.business_name || null;
-                if (!businessNameFromDirectory) {
-                    businessNameFromDirectory = user.user_metadata?.business_name || null;
-                }
+                // (Reading the shared directory here used to pick some other shop's name.)
+                businessNameFromDirectory = user.user_metadata?.business_name || null;
 
                 if (businessNameFromDirectory) {
                     let byName = null;
@@ -1007,29 +1001,23 @@ export default function App() {
             rejected: "Order rejected — customer notified",
         };
         try {
-            const { error } = await supabase.from("orders").update({ status }).eq("id", id);
-            if (error) { fetchOrders(); return; }
-            const notifyUrl = API + "/whatsapp/notify";
-            const resp = await fetch(notifyUrl, {
+            // The backend checks the order is ours, saves the status and messages the customer.
+            const resp = await fetch(API + "/api/vendor/orders/" + encodeURIComponent(id) + "/status", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...(await vendorAuthHeader()) },
-                body: JSON.stringify({ customerPhone, orderId: id, status, deliveryType })
+                body: JSON.stringify({ status })
             });
-            if (!resp.ok) {
-                const body = await resp.text().catch(() => "");
-                console.log("Notify HTTP error:", resp.status, body);
-                let errDetail = body;
-                try {
-                    const json = JSON.parse(body);
-                    errDetail = json?.error || json?.message || errDetail;
-                } catch { /* response not JSON */ }
-                throw new Error("WhatsApp notify failed: HTTP " + resp.status + (errDetail ? (" - " + errDetail) : ""));
+            const body = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error((body && body.error) || ("HTTP " + resp.status));
+            if (body.notified === false) {
+                addNotif("Status saved, but the WhatsApp message failed" + (body.notifyError ? ": " + body.notifyError : ""), "error");
+            } else {
+                addNotif(msgs[status] || "Order updated", "success");
             }
-            addNotif(msgs[status] || "Order updated", "success");
         } catch (e) {
             if (await handleAuthError(e)) return;
-            console.log("Notify failed:", e?.message || e);
-            addNotif(e?.message ? ("Notify failed: " + e.message) : "Notify failed", "error");
+            console.log("Status update failed:", e?.message || e);
+            addNotif(e?.message ? ("Could not update order: " + e.message) : "Could not update order", "error");
             fetchOrders();
         }
         finally { setButtonLoading(prev => ({ ...prev, [id]: false })); }
@@ -1039,30 +1027,21 @@ export default function App() {
         setButtonLoading(prev => ({ ...prev, [id + "_pay"]: true }));
         setOrders(prev => { const u = prev.map(o => o.id === id ? { ...o, payment_status: "paid" } : o); ordersRef.current = u; updateStats(u); return u; });
         setSelectedOrder(sel => sel?.id === id ? { ...sel, payment_status: "paid" } : sel);
-        try { 
-            await supabase.from("orders").update({ payment_status: "paid" }).eq("id", id); 
-            
-            // Get order details for customer notification
-            const order = orders.find(o => o.id === id);
-            if (order?.customer_phone) {
-                // Send WhatsApp notification to customer
-                try {
-                    await fetch(API + '/whatsapp/notify', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', ...(await vendorAuthHeader()) },
-                        body: JSON.stringify({
-                            phone: order.customer_phone,
-                            message: '✅ Payment confirmed!\n\nYour order is being prepared. Thank you! 🎉'
-                        })
-                    });
-                } catch (notifyError) {
-                    console.error('Failed to send customer notification:', notifyError);
-                }
-            }
-            
-            addNotif("Payment marked as received", "success"); 
+        try {
+            // The backend checks the order is ours, records the payment and tells the customer.
+            const resp = await fetch(API + "/api/vendor/orders/" + encodeURIComponent(id) + "/paid", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...(await vendorAuthHeader()) },
+            });
+            const body = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error((body && body.error) || ("HTTP " + resp.status));
+            addNotif(body.notified === false ? "Payment saved, but the WhatsApp message failed" : "Payment marked as received", body.notified === false ? "error" : "success");
         }
-        catch (e) { if (await handleAuthError(e)) return; fetchOrders(); }
+        catch (e) {
+            if (await handleAuthError(e)) return;
+            addNotif("Could not mark as paid: " + (e?.message || "error"), "error");
+            fetchOrders();
+        }
         finally { setButtonLoading(prev => ({ ...prev, [id + "_pay"]: false })); }
     }
 

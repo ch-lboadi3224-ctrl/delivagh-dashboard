@@ -92,7 +92,7 @@ export default function Admin() {
         if (!authed) return;
         fetchAll();
         checkHealth();
-        const interval = setInterval(checkHealth, 30000);
+        const interval = setInterval(() => { checkHealth(); fetchAll(); }, 30000);
         return () => clearInterval(interval);
     }, [authed]);
 
@@ -109,91 +109,55 @@ export default function Admin() {
         document.body.style.background = theme === "dark" ? "#12110f" : "#f4f2ec";
     }, [theme]);
 
+    // Webhook log: loaded from the backend and refreshed every 10 seconds.
     useEffect(() => {
-        if (!supabase || !authed || activePage !== "webhooks") return undefined;
+        if (!authed || activePage !== "webhooks") return undefined;
         let cancelled = false;
-        let channel = null;
-
-        (async () => {
-            setWebhookLogsError("");
-            const { data, error } = await supabase
-                .from("webhook_inbound_logs")
-                .select("*")
-                .order("created_at", { ascending: false })
-                .limit(250);
-            if (cancelled) return;
-            if (error) {
-                setWebhookLogs([]);
-                setWebhookLogsError(error.message || "Could not load webhook logs (did you run supabase_webhook_inbound_logs.sql?)");
-                return;
+        async function load() {
+            try {
+                const r = await fetch(API + "/admin/webhook-logs?limit=250", { headers: { "x-admin-key": adminKey } });
+                const body = await r.json().catch(() => ({}));
+                if (cancelled) return;
+                if (!r.ok) {
+                    setWebhookLogsError(body.error || "Could not load webhook logs");
+                    return;
+                }
+                setWebhookLogsError("");
+                setWebhookLogs(body.logs || []);
+            } catch (e) {
+                if (!cancelled) setWebhookLogsError(e.message || "Could not load webhook logs");
             }
-            setWebhookLogs(data || []);
+        }
+        load();
+        const t = setInterval(load, 10000);
+        return () => { cancelled = true; clearInterval(t); };
+    }, [authed, activePage, adminKey]);
 
-            channel = supabase
-                .channel("admin_webhook_logs")
-                .on("postgres_changes", { event: "INSERT", schema: "public", table: "webhook_inbound_logs" },
-                    (payload) => { setWebhookLogs((prev) => [payload.new, ...prev].slice(0, 500)); })
-                .subscribe();
-        })();
-
-        return () => {
-            cancelled = true;
-            if (channel) supabase.removeChannel(channel);
-        };
-    }, [authed, activePage]);
+    // All admin data comes from the backend (admin key checked there), never
+    // straight from the database with the public key.
+    async function adminGet(path) {
+        const r = await fetch(API + path, { headers: { "Content-Type": "application/json", "x-admin-key": adminKey } });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+    }
 
     async function fetchAll() {
-        const [{ data: biz }, { data: ord }, { data: custRows }] = await Promise.all([
-            supabase.from("businesses").select("*").order("created_at", { ascending: false }),
-            supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(500),
-            supabase.from("customers").select("*").order("registered_at", { ascending: false }).limit(500),
-        ]);
+        let overview;
+        try { overview = await adminGet("/admin/overview"); }
+        catch (e) { console.error("Could not load admin data:", e); return; }
+        const { businesses: biz, orders: ord, customers: custRows, botSettings } = overview;
         setRegisteredCustomers(custRows || []);
-        
-        // Fetch user emails from backend (which has service role access)
+
         let userMap = {};
         if (biz && biz.length > 0) {
-            try {
-                console.log("Fetching user emails from:", API + "/admin/user-emails");
-                const response = await fetch(API + "/admin/user-emails", {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "x-admin-key": adminKey
-                    }
-                });
-                
-                console.log("User emails response status:", response.status);
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    console.log("User emails response data:", data);
-                    userMap = data.userMap || {};
-                    console.log("Fetched user emails:", Object.keys(userMap).length, "users", userMap);
-                } else {
-                    const errorText = await response.text();
-                    console.error("Failed to fetch user emails:", response.status, errorText);
-                }
-            } catch (err) {
-                console.error("Could not fetch user emails:", err);
-            }
+            try { userMap = (await adminGet("/admin/user-emails")).userMap || {}; }
+            catch (err) { console.error("Could not fetch user emails:", err); }
         }
-        
-        // Attach email to each business
-        if (biz) {
-            const businessesWithEmails = biz.map(b => ({
-                ...b,
-                email: userMap[b.user_id] || b.user_id || "—"
-            }));
-            console.log("Businesses with emails (first 3):", businessesWithEmails.slice(0, 3).map(b => ({ name: b.name, email: b.email, user_id: b.user_id })));
-            setBusinesses(businessesWithEmails);
-        }
-        
+        if (biz) setBusinesses(biz.map(b => ({ ...b, email: userMap[b.user_id] || b.user_id || "—" })));
         if (ord) {
             setOrders(ord);
             setLastOrder(ord[0] || null);
         }
-        const { data: botSettings } = await supabase.from('bot_settings').select('*').eq('id', 1).maybeSingle();
         if (botSettings) {
             setBotActive(botSettings.bot_active ?? true);
             setBotOfflineMessage(botSettings.offline_message || "Sorry, we are currently unavailable. Please try again later. 🙏");
@@ -207,8 +171,8 @@ export default function Admin() {
         } catch { setHealth(h => ({ ...h, backend: "error" })); }
 
         try {
-            const { error } = await supabase.from("businesses").select("id").limit(1);
-            setHealth(h => ({ ...h, supabase: error ? "error" : "ok" }));
+            const r = await fetch(API + "/admin/db-health", { headers: { "x-admin-key": adminKey }, signal: AbortSignal.timeout(5000) });
+            setHealth(h => ({ ...h, supabase: r.ok ? "ok" : "error" }));
         } catch { setHealth(h => ({ ...h, supabase: "error" })); }
 
         try {
@@ -342,10 +306,14 @@ export default function Admin() {
             commission_type: paymentConfig.commission_type || "flat",
             commission_value: parseFloat(paymentConfig.commission_value) || 0,
         };
-        const { error } = await supabase.from("businesses").update(payload).eq("id", selectedBiz.id);
-        if (error) {
-            if (await handleAuthError(error)) return;
-            setPaymentMsg("Could not save: " + error.message);
+        const r = await fetch(API + "/admin/commission", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+            body: JSON.stringify({ id: selectedBiz.id, ...payload }),
+        }).catch(e => ({ ok: false, json: async () => ({ error: e.message }) }));
+        if (!r.ok) {
+            const body = await r.json().catch(() => ({}));
+            setPaymentMsg("Could not save: " + (body.error || "error"));
             setPaymentSaving(false);
             return;
         }
@@ -386,12 +354,11 @@ export default function Admin() {
 
     async function saveBotSwitch() {
         setBotSwitchLoading(true);
-        await supabase.from('bot_settings').upsert({
-            id: 1,
-            bot_active: botActive,
-            offline_message: botOfflineMessage,
-            updated_at: new Date().toISOString()
-        }, { onConflict: 'id' });
+        await fetch(API + "/admin/bot-settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+            body: JSON.stringify({ bot_active: botActive, offline_message: botOfflineMessage }),
+        }).catch(e => console.error("Bot switch save failed:", e));
         setBotSwitchLoading(false);
         setBotSwitchSaved(true);
         setTimeout(() => setBotSwitchSaved(false), 3000);

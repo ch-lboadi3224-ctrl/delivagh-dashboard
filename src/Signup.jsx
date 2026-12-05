@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { supabase } from "./supabase";
+import { checkBusinessAvailable } from "./api";
 import {
     normalizeGhanaPhone,
     validateBusinessName,
@@ -116,15 +117,14 @@ export default function Signup() {
         const ph = normalizeGhanaPhone(phone);
         const em = normalizeEmail(email).value;
 
-        const { data: ep } = await supabase.from("businesses").select("id").eq("phone", ph.display).limit(1);
-        if (ep && ep.length > 0) {
+        const avail = await checkBusinessAvailable(bn, ph.display);
+        if (avail.phoneTaken) {
             setFieldErrors(p => ({ ...p, phone: "This phone number is already in use" }));
             setLoading(false);
             return;
         }
 
-        const { data: en } = await supabase.from("businesses").select("id").eq("name", bn).limit(1);
-        if (en && en.length > 0) {
+        if (avail.nameTaken) {
             setFieldErrors(p => ({ ...p, businessName: "This business name is already taken" }));
             setLoading(false);
             return;
