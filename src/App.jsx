@@ -97,7 +97,7 @@ export default function App() {
     const [selectedCustomer, setSelectedCustomer] = useState(null);
     const [businessName, setBusinessName] = useState("");
     const [menuItems, setMenuItems] = useState([]);
-    const [newItem, setNewItem] = useState({ item_name: "", item_price: "", item_description: "", category: "Main" });
+    const [newItem, setNewItem] = useState({ item_name: "", item_price: "", item_description: "", category: "Main", item_type: "product" });
     const [editItem, setEditItem] = useState(null);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [notifications, setNotifications] = useState([]);
@@ -857,6 +857,19 @@ export default function App() {
         if (data) setMenuItems(data);
     }
 
+    // Catalogue columns: products or services, stock, sizes, prescription.
+    const catalogueFields = it => {
+        const int = v => (v === "" || v === null || v === undefined || !Number.isFinite(parseInt(v, 10))) ? null : Math.max(0, parseInt(v, 10));
+        const service = it.item_type === "service";
+        return {
+            item_type: service ? "service" : "product",
+            duration_minutes: service ? int(it.duration_minutes) : null,
+            stock: service ? null : int(it.stock),
+            sizes: service ? null : (String(it.sizes || "").trim() || null),
+            requires_prescription: !service && !!it.requires_prescription,
+        };
+    };
+
     async function addMenuItem() {
         if (!newItem.item_name || !newItem.item_price) return;
         const name = businessNameRef.current || businessName;
@@ -871,10 +884,11 @@ export default function App() {
         const { data, error } = await supabase.from("menus").insert([{
             business_name: name, item_name: newItem.item_name.trim(),
             item_price: parseFloat(newItem.item_price), item_description: newItem.item_description.trim(),
-            category: (newItem.category || "").trim() || "Main", available: true, image_url: imageUrl
+            category: (newItem.category || "").trim() || "Main", available: true, image_url: imageUrl,
+            ...catalogueFields(newItem)
         }]).select();
         if (error) { if (await handleAuthError(error)) return; alert("Error: " + error.message); return; }
-        setNewItem({ item_name: "", item_price: "", item_description: "", category: "Main" });
+        setNewItem({ item_name: "", item_price: "", item_description: "", category: "Main", item_type: "product" });
         setNewItemImage(null);
         setShowAddModal(false);
         if (data && data.length > 0) setMenuItems(prev => [data[0], ...prev]);
@@ -895,7 +909,7 @@ export default function App() {
         await supabase.from("menus").update({
             item_name: editItem.item_name, item_price: parseFloat(editItem.item_price),
             item_description: editItem.item_description, category: (editItem.category || "").trim() || "Main",
-            image_url: imageUrl
+            image_url: imageUrl, ...catalogueFields(editItem)
         }).eq("id", editItem.id);
         setShowEditModal(false); setEditItem(null); setEditItemImage(null);
         await fetchMenuItems();
@@ -1651,6 +1665,11 @@ export default function App() {
                                 <button type="button" className="dx-icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button>
                             </div>
                             <div className="dx-sheet-body">
+                                <div className="dx-field"><span className="dx-label">This is a</span>
+                                    <div className="dx-seg" role="radiogroup" aria-label="Item type" style={{ alignSelf: "flex-start" }}>
+                                        <button type="button" role="radio" aria-checked={item.item_type !== "service"} onClick={() => set({ item_type: "product" })}>Product</button>
+                                        <button type="button" role="radio" aria-checked={item.item_type === "service"} onClick={() => set({ item_type: "service" })}>Service customers book</button>
+                                    </div></div>
                                 <label className="dx-field"><span className="dx-label">Name</span>
                                     <input className="dx-input" required value={item.item_name || ""} onChange={e => set({ item_name: e.target.value })} placeholder="e.g. Jollof rice with chicken" /></label>
                                 <div className="dx-form-grid">
@@ -1660,6 +1679,24 @@ export default function App() {
                                         <input className="dx-input" list="menu-sections" value={item.category || ""} onChange={e => set({ category: e.target.value })} placeholder="Main, Drinks…" />
                                         <datalist id="menu-sections">{menuSections.map(c => <option key={c} value={c} />)}</datalist></label>
                                 </div>
+                                {item.item_type === "service" ? (
+                                    <label className="dx-field"><span className="dx-label">How long it takes (minutes)</span>
+                                        <input className="dx-input num" type="number" min="5" step="5" inputMode="numeric" value={item.duration_minutes ?? ""} onChange={e => set({ duration_minutes: e.target.value })} placeholder="60" />
+                                        <span className="dx-hint">The assistant uses this to offer free times when customers book.</span></label>
+                                ) : (
+                                    <>
+                                        <div className="dx-form-grid">
+                                            <label className="dx-field"><span className="dx-label">In stock <span className="faint" style={{ fontWeight: 400 }}>(optional)</span></span>
+                                                <input className="dx-input num" type="number" min="0" step="1" inputMode="numeric" value={item.stock ?? ""} onChange={e => set({ stock: e.target.value })} placeholder="Leave empty if you don't count" /></label>
+                                            <label className="dx-field"><span className="dx-label">Sizes <span className="faint" style={{ fontWeight: 400 }}>(optional)</span></span>
+                                                <input className="dx-input" value={item.sizes || ""} onChange={e => set({ sizes: e.target.value })} placeholder="S, M, L, XL" /></label>
+                                        </div>
+                                        <label className="dx-toggle-row" style={{ cursor: "pointer" }}>
+                                            <span><strong style={{ fontWeight: 600 }}>Needs a prescription</strong><br /><span className="dx-hint">The assistant asks the customer for a photo of the prescription and you check it before payment.</span></span>
+                                            <input type="checkbox" checked={!!item.requires_prescription} onChange={e => set({ requires_prescription: e.target.checked })} />
+                                        </label>
+                                    </>
+                                )}
                                 <label className="dx-field"><span className="dx-label">Description <span className="faint" style={{ fontWeight: 400 }}>(optional)</span></span>
                                     <textarea className="dx-textarea" value={item.item_description || ""} onChange={e => set({ item_description: e.target.value })} placeholder="What's in it. The bot uses this to answer questions, e.g. about pepper or allergies." /></label>
                                 <div className="dx-field">
@@ -2141,6 +2178,14 @@ export default function App() {
                                                             {item.image_url ? <img className="dx-thumb" src={item.image_url} alt="" /> : <div className="dx-thumb" aria-hidden="true">{item.item_name.charAt(0)}</div>}
                                                             <div className="dx-menu-text" style={{ minWidth: 0 }}>
                                                                 <div className="dx-menu-name">{item.item_name} {!item.available && <span className="dx-tag is-plain" style={{ marginLeft: 6 }}>Sold out</span>}</div>
+                                                                {(item.item_type === "service" || item.stock !== null && item.stock !== undefined || item.sizes || item.requires_prescription) && (
+                                                                    <div className="dx-row" style={{ gap: 6, marginTop: 4 }}>
+                                                                        {item.item_type === "service" && <span className="dx-tag is-outline">Service{item.duration_minutes ? " · " + item.duration_minutes + " min" : ""}</span>}
+                                                                        {item.stock !== null && item.stock !== undefined && <span className={"dx-tag " + (item.stock > 0 ? (item.stock <= 3 ? "is-attn" : "is-plain") : "is-danger")}>{item.stock > 0 ? item.stock + " in stock" : "Out of stock"}</span>}
+                                                                        {item.sizes && <span className="dx-tag is-plain">{item.sizes}</span>}
+                                                                        {item.requires_prescription && <span className="dx-tag is-attn">Prescription</span>}
+                                                                    </div>
+                                                                )}
                                                                 {item.item_description && <p className="dx-menu-desc">{item.item_description}</p>}
                                                             </div>
                                                             <span className="dx-price">GHS {money(item.item_price)}</span>
