@@ -82,7 +82,7 @@ export default function CompleteVendorProfile({ user, onRegistered }) {
                     <Field id="shop-name" label="Shop name" error={fieldErrors.businessName}>
                         <input id="shop-name" className={`dx-input${fieldErrors.businessName ? " is-invalid" : ""}`} value={businessName} onChange={e => { setBusinessName(e.target.value); clr("businessName"); }} placeholder="e.g. Auntie Esi's Kitchen" autoComplete="organization" aria-invalid={!!fieldErrors.businessName} />
                     </Field>
-                    <Field id="shop-phone" label="Shop's WhatsApp number" error={fieldErrors.phone} hint="A Ghana number. It's the number your customers message.">
+                    <Field id="shop-phone" label="Shop's WhatsApp number" error={fieldErrors.phone} hint="A Ghana number. We use it to reach you about your shop and its orders.">
                         <input id="shop-phone" className={`dx-input num${fieldErrors.phone ? " is-invalid" : ""}`} value={phone} onChange={e => { setPhone(e.target.value); clr("phone"); }} placeholder="024 400 0000" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!fieldErrors.phone} />
                     </Field>
                 </fieldset>
