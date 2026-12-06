@@ -40,6 +40,8 @@ const PATHS = {
     help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></>,
     wallet: <><path d="M4.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a1.5 1.5 0 0 1 0-3h11" /><path d="M16 13.5h.01" /></>,
     sparkle: <><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1-5.1-1.9 5.1-1.9z" /><path d="M18.5 16v4M16.5 18h4" /></>,
+    play: <><path d="M8 5.5v13l10.5-6.5z" /></>,
+    pause: <><path d="M8.5 5.5v13M15.5 5.5v13" /></>,
 };
 
 export default function Icon({ name, size = 18, strokeWidth = 1.7, ...rest }) {

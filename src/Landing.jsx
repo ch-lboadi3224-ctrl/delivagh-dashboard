@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Icon from "./ui/Icon";
 import { SiteFooter, SiteNav, SitePage } from "./ui/Site";
 import { FEE_PCT, PLANS } from "./plans";
+import WatchVideos from "./ui/WatchVideos";
 
 // One short example chat per kind of shop, shown in the hero phone.
 const CHATS = {
@@ -124,7 +125,7 @@ export default function Landing() {
                             <p className="st-lede">Delivagh answers your customers day and night. It takes orders and MoMo payments, books appointments and keeps your books. When a chat needs a person, it hands it to you.</p>
                             <div className="st-actions">
                                 <a href="/signup" className="dx-btn is-primary">Create a shop account<Icon name="chevronRight" size={16} /></a>
-                                <a href="#features" className="dx-btn">See what it does</a>
+                                <a href="#watch" className="dx-btn"><Icon name="play" size={15} />Watch it work</a>
                             </div>
                             <ul className="st-facts">
                                 <li><Icon name="check" size={15} />No app for customers</li>
@@ -146,6 +147,19 @@ export default function Landing() {
                             <li><Icon name="sparkle" size={18} />Salons and barbers</li>
                             <li><Icon name="store" size={18} />Provisions shops</li>
                         </ul>
+                    </div>
+                </section>
+
+                <section id="watch" className="st-section">
+                    <div className="st-wrap">
+                        <div className="st-head st-reveal">
+                            <div>
+                                <p className="st-eyebrow">See it work</p>
+                                <h2 className="st-h2">Watch your assistant at work</h2>
+                            </div>
+                            <p>Three short clips, about 15 seconds each, with no sound. They show the same WhatsApp chats and dashboard your shop gets.</p>
+                        </div>
+                        <WatchVideos />
                     </div>
                 </section>
 

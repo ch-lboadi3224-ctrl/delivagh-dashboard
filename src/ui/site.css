@@ -228,3 +228,45 @@
     .st-band ul { gap: 8px 18px; font-size: 14px; }
     .st-foot .st-wrap { flex-direction: column; align-items: flex-start; }
 }
+
+/* "See it work": three silent product clips */
+.st-watch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: clamp(28px, 5vw, 64px); align-items: center; }
+.st-watch-tabs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.st-watch-tabs li { border-bottom: 1px solid var(--line); }
+.st-watch-tabs button {
+    position: relative; width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px; text-align: left;
+    padding: 20px 8px 20px 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: inherit; border-radius: 0;
+    transition: background-color 140ms;
+}
+.st-watch-tabs button:hover { background: var(--surface-2); }
+.st-watch-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.st-watch-num { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); padding: 4px 0 0 2px; }
+.st-watch-copy strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-2); transition: color 140ms; }
+.st-watch-copy > span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.55; color: var(--ink-2); max-width: 44ch; }
+.st-watch-tabs [aria-selected="true"] .st-watch-num { color: var(--accent); }
+.st-watch-tabs [aria-selected="true"] .st-watch-copy strong { color: var(--ink); }
+.st-watch-tabs [aria-selected="false"] .st-watch-copy > span { display: none; }
+.st-watch-bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: calc(var(--watch-p, 0) * 100%); background: var(--accent); }
+
+.st-watch-stage { position: relative; margin: 0; border-radius: 18px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow-pop); aspect-ratio: 1 / 1; }
+.st-watch-video { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--bg); }
+.st-watch-play {
+    position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-width: 40px; height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: var(--shadow); transition: background-color 140ms, transform 140ms;
+}
+.st-watch-play:not(.is-paused) { padding: 0; width: 40px; opacity: 0.85; }
+.st-watch-play.is-paused { height: 46px; padding: 0 18px 0 14px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.st-watch-play:hover { transform: translateY(-1px); opacity: 1; }
+.st-watch-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+    .st-watch { grid-template-columns: minmax(0, 1fr); }
+    .st-watch-stage { order: -1; max-width: 560px; width: 100%; margin: 0 auto; }
+    .st-watch-tabs button { padding: 16px 4px 16px 0; }
+    .st-watch-copy strong { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .st-watch-play, .st-watch-tabs button { transition: none; }
+}
