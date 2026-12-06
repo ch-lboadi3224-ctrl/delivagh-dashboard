@@ -174,3 +174,14 @@
     .dx-ai-strip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .dx-ai-strip > .dx-ai-plans { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* ---------- Own WhatsApp number ---------- */
+.dx-wa-lead { margin: 0; font-size: 14px; color: var(--ink-2); text-wrap: pretty; max-width: 62ch; }
+.dx-wa-lead strong { color: var(--ink); }
+.dx-wa-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dx-wa-points li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); max-width: 62ch; }
+.dx-wa-points svg { color: var(--accent); flex: none; margin-top: 2px; }
+.dx-wa-number { display: flex; gap: 12px; align-items: center; }
+.dx-wa-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.dx-wa-big { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.dx-wa .dx-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

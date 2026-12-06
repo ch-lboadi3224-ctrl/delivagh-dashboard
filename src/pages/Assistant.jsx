@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Icon from "../ui/Icon";
 import { vendorApi, localPhone } from "./vendorApi";
+import WhatsAppNumber from "./WhatsAppNumber";
 
 const MODULE_LABELS = { sales: "Orders and payments", support: "Customer questions", bookings: "Bookings", bookkeeping: "Money and expenses", marketing: "Follow-ups and broadcasts" };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -57,6 +58,8 @@ export default function Assistant({ notify }) {
 
             <div className="dx-assist">
                 <div className="dx-stack" style={{ gap: 20 }}>
+                    <WhatsAppNumber businessName={biz.name} notify={notify} />
+
                     <section className="dx-panel">
                         <div className="dx-panel-head"><p className="dx-panel-title">Who answers customers</p></div>
                         <div className="dx-panel-body">
@@ -88,7 +91,7 @@ export default function Assistant({ notify }) {
                                 <span className="dx-hint">{form.description.length}/600. The assistant uses this when customers ask about you.</span></label>
                             <label className="dx-field"><span className="dx-label">Your WhatsApp number for alerts</span>
                                 <input className="dx-input num" inputMode="tel" value={form.owner_phone} onChange={e => set("owner_phone", e.target.value)} placeholder="024XXXXXXX" />
-                                <span className="dx-hint">When a customer needs a person, the assistant messages you here. You can also send it "sales today" or "I bought gas for 150".</span></label>
+                                <span className="dx-hint">When a customer needs a person, the Delivagh number messages you here. You can also send it "sales today" or "I bought gas for 150".</span></label>
                         </div>
                     </section>
                 </div>
