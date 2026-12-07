@@ -60,6 +60,11 @@ export default function Admin() {
     const [botOfflineMessage, setBotOfflineMessage] = useState("Sorry, we are currently unavailable. Please try again later. 🙏");
     const [botSwitchLoading, setBotSwitchLoading] = useState(false);
     const [botSwitchSaved, setBotSwitchSaved] = useState(false);
+    // Website switch
+    const [siteActive, setSiteActive] = useState(true);
+    const [siteMessage, setSiteMessage] = useState("");
+    const [siteSaving, setSiteSaving] = useState(false);
+    const [siteSaved, setSiteSaved] = useState("");
 
     async function handleLogin() {
         const key = pwInput;
@@ -169,6 +174,8 @@ export default function Admin() {
         if (botSettings) {
             setBotActive(botSettings.bot_active ?? true);
             setBotOfflineMessage(botSettings.offline_message || "Sorry, we are currently unavailable. Please try again later. 🙏");
+            setSiteActive(botSettings.site_active ?? true);
+            setSiteMessage(botSettings.site_message || "");
         }
     }
 
@@ -415,6 +422,26 @@ export default function Admin() {
         setTimeout(() => setBotSwitchSaved(false), 3000);
     }
 
+    async function saveSiteSwitch(nextActive) {
+        if (!nextActive && !window.confirm("Turn the website off? Visitors, sign-ups and shop owners' dashboards will see a 'back soon' page. This admin page, Privacy and Terms stay up.")) return;
+        setSiteSaving(true);
+        setSiteSaved("");
+        try {
+            const r = await fetch(API + "/admin/site-settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ site_active: nextActive, site_message: siteMessage }),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || "Could not save");
+            setSiteActive(nextActive);
+            setSiteSaved(nextActive ? "The website is on" : "The website is off");
+        } catch (e) {
+            setSiteSaved("Couldn't save: " + e.message);
+        }
+        setSiteSaving(false);
+    }
+
     function openCreateVendorModal() {
         setCreateVendorMsg("");
         setCreateVendorErr("");
@@ -578,7 +605,7 @@ export default function Admin() {
 
     const pageNames = {
         overview: "Overview", approvals: "Approvals", businesses: "Shops", assistant: "AI assistant", customers: "Customers", payments: "Payouts",
-        analytics: "Analytics", botcontrol: "Bot switch", webhooks: "Message log", health: "System health", botconfig: "Bot settings",
+        analytics: "Analytics", botcontrol: "Switches", webhooks: "Message log", health: "System health", botconfig: "Bot settings",
     };
     const navGroups = [
         { label: "Platform", items: [
@@ -591,7 +618,7 @@ export default function Admin() {
             { id: "analytics", label: "Analytics", icon: "insights" },
         ] },
         { label: "Bot", items: [
-            { id: "botcontrol", label: "Bot switch", icon: "power" },
+            { id: "botcontrol", label: "Switches", icon: "power" },
             { id: "webhooks", label: "Message log", icon: "webhook" },
             { id: "health", label: "System health", icon: "pulse" },
         ] },
@@ -751,6 +778,7 @@ export default function Admin() {
                                             {[["Backend API", health.backend], ["Database", health.supabase], ["WhatsApp bot", health.groq]].map(([label, st]) => (
                                                 <div key={label} className="dx-list-row"><span style={{ flex: 1 }}>{label}</span>{health_(st)}</div>
                                             ))}
+                                            <div className="dx-list-row"><span style={{ flex: 1 }}>Website</span><span className={"dx-tag " + (siteActive ? "is-accent" : "is-danger")}>{siteActive ? "On" : "Off"}</span></div>
                                             <div className="dx-list-row"><span style={{ flex: 1 }}>Bot replies</span><span className={"dx-tag " + (botActive ? "is-accent" : "is-danger")}>{botActive ? "On" : "Off for everyone"}</span></div>
                                         </div>
                                         <div className="dx-panel-body" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, paddingBottom: 14 }}>
@@ -1276,10 +1304,27 @@ export default function Admin() {
                             <div>
                                 <div className="dx-page-head">
                                     <div>
-                                        <h1 className="dx-title">Bot switch</h1>
-                                        <p className="dx-sub">Turns the bot off for every shop at once. Use it for maintenance or an emergency.</p>
+                                        <h1 className="dx-title">Switches</h1>
+                                        <p className="dx-sub">Turn the website or the WhatsApp bot off for everyone at once. Use them for maintenance or an emergency. They work separately.</p>
                                     </div>
                                 </div>
+                                <section className="dx-stack" style={{ maxWidth: 640, gap: 14, marginBottom: 32 }} aria-labelledby="dx-site-switch">
+                                    <h2 className="dx-title-sm" id="dx-site-switch" style={{ margin: 0 }}>Website</h2>
+                                    <div className="dx-panel dx-panel-body dx-spread" style={siteActive ? undefined : { background: "var(--danger-soft)", borderColor: "var(--danger-line)" }}>
+                                        <div>
+                                            <strong style={{ fontSize: 16 }}>{siteActive ? "The website is on" : "The website is off"}</strong>
+                                            <p className="dx-hint" style={{ marginTop: 2 }}>{siteActive ? "Homepage, sign-up, sign-in and shop dashboards are open." : "Visitors and shop owners see the message below. This page, Privacy and Terms stay up."}</p>
+                                        </div>
+                                        <button type="button" role="switch" aria-checked={siteActive} aria-label="Website on" className="dx-switch" disabled={siteSaving} onClick={() => saveSiteSwitch(!siteActive)} />
+                                    </div>
+                                    <label className="dx-field"><span className="dx-label">Message while the website is off</span>
+                                        <textarea className="dx-textarea" rows={2} maxLength={500} placeholder="The Delivagh website is down for a short while. Please check back later." value={siteMessage} onChange={e => setSiteMessage(e.target.value)} /></label>
+                                    <div className="dx-row">
+                                        <button type="button" className="dx-btn" disabled={siteSaving} onClick={() => saveSiteSwitch(siteActive)}>{siteSaving ? "Saving…" : "Save message"}</button>
+                                        {siteSaved && <span className={(siteSaved.startsWith("Couldn't") ? "danger-text" : "accent-text") + " dx-row"} style={{ gap: 4, fontSize: 13, fontWeight: 550 }} role="status">{siteSaved}</span>}
+                                    </div>
+                                </section>
+                                <h2 className="dx-title-sm" style={{ margin: "0 0 14px" }}>WhatsApp bot</h2>
                                 <form className="dx-stack" style={{ maxWidth: 640, gap: 18 }} onSubmit={e => {
                                     e.preventDefault();
                                     if (!botActive && !window.confirm("Turn the bot off for every shop? Customers will only get the offline message.")) return;

@@ -13,7 +13,7 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     console.warn("Sentry init failed:", e);
   }
 }
-import React, { Component } from 'react'
+import React, { Component, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
@@ -23,6 +23,8 @@ import Login from './Login.jsx'
 import Signup from './Signup.jsx'
 import Privacy from './Privacy.jsx'
 import Terms from './Terms.jsx'
+import Offline from './Offline.jsx'
+import { API } from './api.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 
@@ -42,7 +44,28 @@ const componentMap = {
 // Older confirmation and Google links send people to the homepage with a
 // sign-in code. Show the dashboard so they don't land on the homepage signed in.
 const hasAuthReturn = /[?&]code=/.test(window.location.search) || /access_token=|error_description=/.test(window.location.hash)
-const RootComponent = (normalizedPath === '/' && hasAuthReturn) ? App : (componentMap[normalizedPath] ?? Login)
+const PageComponent = (normalizedPath === '/' && hasAuthReturn) ? App : (componentMap[normalizedPath] ?? Login)
+
+// The admin can switch the website off. Admin, privacy and terms always stay up
+// (Meta checks the privacy page). If the check fails or is slow, the site stays on.
+const ALWAYS_ON = ['/admin', '/privacy', '/terms']
+
+function RootComponent() {
+  const [status, setStatus] = useState(ALWAYS_ON.includes(normalizedPath) ? { site_active: true } : null)
+  useEffect(() => {
+    if (status) return
+    const done = s => setStatus(cur => cur || s)
+    const timer = setTimeout(() => done({ site_active: true }), 2500)
+    fetch(API + '/api/public/site-status', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : { site_active: true })
+      .catch(() => ({ site_active: true }))
+      .then(s => { clearTimeout(timer); done(s) })
+    return () => clearTimeout(timer)
+  }, [status])
+  if (!status) return null
+  if (status.site_active === false) return <Offline message={status.message} />
+  return <PageComponent />
+}
 
 class RootErrorBoundary extends Component {
   constructor(props) {
