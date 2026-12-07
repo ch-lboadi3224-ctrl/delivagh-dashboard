@@ -20,6 +20,7 @@ export default function Admin() {
 
     // Data
     const [businesses, setBusinesses] = useState([]);
+    const [signups, setSignups] = useState([]); // logins with no shop yet
     const [assistant, setAssistant] = useState({ plans: [], industries: [], waitingByShop: {} });
     const [editShop, setEditShop] = useState(null); // { name, plan, ai_engine, industry, transaction_fee_pct }
     const [shopSaving, setShopSaving] = useState(false);
@@ -152,6 +153,7 @@ export default function Admin() {
         catch (e) { console.error("Could not load admin data:", e); return; }
         const { businesses: biz, orders: ord, customers: custRows, botSettings } = overview;
         setRegisteredCustomers(custRows || []);
+        adminGet("/admin/signups").then(d => setSignups(d.signups || [])).catch(e => console.error("Could not load sign-ups:", e));
         adminGet("/admin/assistant").then(d => setAssistant({ plans: d.plans || [], industries: d.industries || [], waitingByShop: d.waitingByShop || {} })).catch(e => console.error("Could not load assistant data:", e));
 
         let userMap = {};
@@ -210,6 +212,26 @@ export default function Admin() {
         }
         setActionLoading(p => ({ ...p, [id]: null }));
         await fetchAll();
+    }
+
+    // A sign-up with no shop yet: confirm the email and create the shop (live), or delete the login.
+    async function signupAction(s, action) {
+        if (action === "delete" && !window.confirm("Delete the login " + (s.email || "") + "? They can sign up again later.")) return;
+        setActionLoading(p => ({ ...p, [s.id]: action }));
+        try {
+            const r = await fetch(API + "/admin/signups/" + action, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ userId: s.id }),
+            });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok || data.error) setSaveMsg("Could not " + (action === "approve" ? "approve" : "delete") + ": " + (data.error || "HTTP " + r.status));
+            else if (action === "delete") setSaveMsg((s.email || "Sign-up") + " deleted");
+            else setSaveMsg(data.shop ? data.shop.name + " approved and live on bot ✓" : (s.email || "Sign-up") + " confirmed. They add their shop details at their next sign-in.");
+        } finally {
+            setActionLoading(p => ({ ...p, [s.id]: null }));
+            await fetchAll();
+        }
     }
 
     async function rejectBusiness(id) {
@@ -561,7 +583,7 @@ export default function Admin() {
     const navGroups = [
         { label: "Platform", items: [
             { id: "overview", label: "Overview", icon: "today" },
-            { id: "approvals", label: "Approvals", icon: "approvals", badge: pending.length },
+            { id: "approvals", label: "Approvals", icon: "approvals", badge: pending.length + signups.length },
             { id: "businesses", label: "Shops", icon: "store" },
             { id: "assistant", label: "AI assistant", icon: "sparkle", badge: waitingChats },
             { id: "customers", label: "Customers", icon: "customers" },
@@ -749,7 +771,7 @@ export default function Admin() {
                                     </div>
                                 </div>
                                 {pending.length === 0 ? (
-                                    <div className="dx-panel dx-empty"><h3>Nothing to review</h3><p>New sign-ups show up here.</p></div>
+                                    <div className="dx-panel dx-empty"><h3>No shops waiting</h3><p>{signups.length ? "Some people signed up but haven't finished. They're listed below." : "New sign-ups show up here."}</p></div>
                                 ) : (
                                     <div className="dx-stack">
                                         {pending.map(biz => (
@@ -779,6 +801,38 @@ export default function Admin() {
                                             </article>
                                         ))}
                                     </div>
+                                )}
+
+                                {signups.length > 0 && (
+                                    <section className="dx-panel" style={{ marginTop: 20 }} aria-labelledby="dx-signups-title">
+                                        <div className="dx-panel-head">
+                                            <div>
+                                                <p className="dx-panel-title" id="dx-signups-title">Signed up, not finished <span className="dx-count">{signups.length}</span></p>
+                                                <p className="dx-hint">They made a login but haven't confirmed their email or finished adding their shop, so there's no shop to approve yet. Approve confirms the email and puts the shop live with the details they typed.</p>
+                                            </div>
+                                        </div>
+                                        <div className="dx-table-wrap">
+                                            <table className="dx-table">
+                                                <thead><tr><th>Login</th><th>Shop they typed</th><th>Plan</th><th>Signed up</th><th className="is-right">Actions</th></tr></thead>
+                                                <tbody>
+                                                    {signups.map(s => (
+                                                        <tr key={s.id}>
+                                                            <td><div className="dx-cell-main truncate">{s.email || "No email"}</div><div className="dx-cell-sub">{s.provider === "google" ? "Google" : "Email"} · {s.email_confirmed ? "email confirmed" : <span className="attn-text">email not confirmed</span>}</div></td>
+                                                            <td>{s.business_name ? <><div className="dx-cell-main">{s.business_name}</div><div className="dx-cell-sub num">{s.phone || "No phone"}{s.industry ? " · " + industryLabel(s.industry) : ""}</div></> : <span className="dx-cell-sub">Not given yet</span>}</td>
+                                                            <td>{s.plan ? (planById[s.plan]?.name || s.plan) : "—"}</td>
+                                                            <td className="num">{new Date(s.created_at).toLocaleString("en-GH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                                                            <td className="is-right">
+                                                                <div className="dx-row" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                                                                    <button type="button" className="dx-btn is-sm is-ghost" disabled={!!actionLoading[s.id]} onClick={() => signupAction(s, "delete")}>{actionLoading[s.id] === "delete" ? "…" : "Delete"}</button>
+                                                                    {(s.business_name || !s.email_confirmed) && <button type="button" className="dx-btn is-sm is-primary" disabled={!!actionLoading[s.id]} onClick={() => signupAction(s, "approve")}>{actionLoading[s.id] === "approve" ? "…" : s.business_name ? "Approve" : "Confirm email"}</button>}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
                                 )}
                             </div>
                         )}
