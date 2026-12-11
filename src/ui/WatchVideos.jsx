@@ -28,13 +28,13 @@ function quietMode() {
 export default function WatchVideos() {
     const [active, setActive] = useState(0);
     const [playing, setPlaying] = useState(false);
-    const [near, setNear] = useState(false);   // section is close to the screen: OK to load the video
+    const [near, setNear] = useState(() => !("IntersectionObserver" in window));   // section is close to the screen: OK to load the video
     const [quiet] = useState(quietMode);       // reduced motion or data saver: wait for a tap
     const wrapRef = useRef(null);
     const videoRef = useRef(null);
     const visibleRef = useRef(false);
 
-    const nearRef = useRef(false);
+    const nearRef = useRef(!("IntersectionObserver" in window));
     const pausedByUser = useRef(false);
     const tryPlay = () => {
         const v = videoRef.current;
@@ -44,7 +44,7 @@ export default function WatchVideos() {
     // Load nothing until the section is near; play only while it is on screen.
     useEffect(() => {
         const el = wrapRef.current;
-        if (!el || !("IntersectionObserver" in window)) { nearRef.current = true; setNear(true); return undefined; }
+        if (!el || !("IntersectionObserver" in window)) return undefined; // no observer: loaded from the start
         const nearObs = new IntersectionObserver(([e]) => {
             if (e.isIntersecting) { nearRef.current = true; setNear(true); nearObs.disconnect(); }
         }, { rootMargin: "400px 0px" });

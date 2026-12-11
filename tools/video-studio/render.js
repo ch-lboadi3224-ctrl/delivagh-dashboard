@@ -11,7 +11,6 @@ const W = 720;
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
-const ease = x => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 
 function rr(ctx, x, y, w, h, r) {
   const rs = typeof r === 'number' ? [r, r, r, r] : r;

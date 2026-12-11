@@ -13,17 +13,19 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     console.warn("Sentry init failed:", e);
   }
 }
-import React, { Component, useEffect, useState } from 'react'
+import React, { Component, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
-import Admin from './Admin.jsx'
-import Landing from './Landing.jsx'
-import Login from './Login.jsx'
-import Signup from './Signup.jsx'
-import Privacy from './Privacy.jsx'
-import Terms from './Terms.jsx'
 import Offline from './Offline.jsx'
+// Each page loads on its own, so the homepage does not download the dashboard
+// and admin code (it matters on mobile data).
+const App = lazy(() => import('./App.jsx'))
+const Admin = lazy(() => import('./Admin.jsx'))
+const Landing = lazy(() => import('./Landing.jsx'))
+const Login = lazy(() => import('./Login.jsx'))
+const Signup = lazy(() => import('./Signup.jsx'))
+const Privacy = lazy(() => import('./Privacy.jsx'))
+const Terms = lazy(() => import('./Terms.jsx'))
 import { API } from './api.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
@@ -64,7 +66,7 @@ function RootComponent() {
   }, [status])
   if (!status) return null
   if (status.site_active === false) return <Offline message={status.message} />
-  return <PageComponent />
+  return <Suspense fallback={null}><PageComponent /></Suspense>
 }
 
 class RootErrorBoundary extends Component {

@@ -68,6 +68,8 @@ export default function Onboarding({ user, businessName, menuItems, onComplete }
         if (!user?.id || initializedRef.current) return;
         initializedRef.current = true;
         const last = parseInt(localStorage.getItem(`onboarding_last_step_${user.id}`) || "", 10);
+        // Restoring the saved step once per user is a one-off sync from localStorage.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (!Number.isNaN(last) && last >= 1 && last <= 4) setStep(last);
         loadExistingProfile();
     }, [user?.id]);
