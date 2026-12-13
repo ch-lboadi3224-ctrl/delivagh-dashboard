@@ -19,13 +19,26 @@ import './index.css'
 import Offline from './Offline.jsx'
 // Each page loads on its own, so the homepage does not download the dashboard
 // and admin code (it matters on mobile data).
-const App = lazy(() => import('./App.jsx'))
-const Admin = lazy(() => import('./Admin.jsx'))
-const Landing = lazy(() => import('./Landing.jsx'))
-const Login = lazy(() => import('./Login.jsx'))
-const Signup = lazy(() => import('./Signup.jsx'))
-const Privacy = lazy(() => import('./Privacy.jsx'))
-const Terms = lazy(() => import('./Terms.jsx'))
+// After a new deploy, a tab opened earlier asks for files that no longer exist.
+// Reload once to pick up the new version instead of showing an error.
+const page = load => lazy(() => load().then(mod => {
+  sessionStorage.removeItem('chunk_reload')
+  return mod
+}, err => {
+  if (!sessionStorage.getItem('chunk_reload')) {
+    sessionStorage.setItem('chunk_reload', '1')
+    window.location.reload()
+    return new Promise(() => {})
+  }
+  throw err
+}))
+const App = page(() => import('./App.jsx'))
+const Admin = page(() => import('./Admin.jsx'))
+const Landing = page(() => import('./Landing.jsx'))
+const Login = page(() => import('./Login.jsx'))
+const Signup = page(() => import('./Signup.jsx'))
+const Privacy = page(() => import('./Privacy.jsx'))
+const Terms = page(() => import('./Terms.jsx'))
 import { API } from './api.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
