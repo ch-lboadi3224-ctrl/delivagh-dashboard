@@ -160,6 +160,22 @@ export default function App() {
         const t = setInterval(poll, 30000);
         return () => { alive = false; clearInterval(t); };
     }, [user]);
+    // Today page: bookings today and this week's money, from the assistant modules.
+    // Either one stays null when the plan does not include it or the call fails.
+    const [pulse, setPulse] = useState({ bookings: null, week: null });
+    useEffect(() => {
+        if (!user || activePage !== "overview") return;
+        let alive = true;
+        const day = new Date().toISOString().slice(0, 10);   // Ghana time is UTC
+        Promise.allSettled([vendorApi("/bookings?from=" + day + "&days=1"), vendorApi("/money?period=this_week")]).then(([b, m]) => {
+            if (!alive) return;
+            setPulse({
+                bookings: b.status === "fulfilled" ? b.value.bookings.filter(x => x.status !== "cancelled") : null,
+                week: m.status === "fulfilled" ? m.value.summary : null,
+            });
+        });
+        return () => { alive = false; };
+    }, [user, activePage]);
     const [needsVendorProfile, setNeedsVendorProfile] = useState(false);
     // ── ONBOARDING ──
     const [onboardingDone, setOnboardingDone] = useState(false);
@@ -548,7 +564,7 @@ export default function App() {
     function updateStats(data) {
         const paid = data.filter(o => o.payment_status === "paid");
         const revenue = paid.reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0);
-        const unpaidRevenue = data.filter(o => o.payment_status !== "paid" && o.status !== "pending" && o.status !== "rejected")
+        const unpaidRevenue = data.filter(o => o.payment_status !== "paid" && !["pending", "rejected", "cancelled"].includes(o.status))
             .reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0);
         setStats({
             total: data.length,
@@ -1162,9 +1178,11 @@ export default function App() {
     }, [darkMode]);
 
     const theme = darkMode ? "dark" : "light";
-    const money = n => (parseFloat(n) || 0).toFixed(2);
+    const money = n => (parseFloat(n) || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const shortId = id => "#" + String(id || "").substring(0, 8).toUpperCase();
     const phoneOf = o => (o.customer_phone || "").replace("whatsapp:", "");
+    // 233241000004 -> 024 100 0004, the way shop owners write numbers.
+    const showPhone = p => { const d = String(p || "").replace(/\D/g, ""); const l = d.startsWith("233") ? "0" + d.slice(3) : d; return l.length === 10 ? l.slice(0, 3) + " " + l.slice(3, 6) + " " + l.slice(6) : (p || ""); };
     const custName = o => o.customer_name || phoneOf(o) || "Customer";
     const noteOf = o => o.special_instructions || o.notes || "";
     const minutesSince = iso => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
@@ -1570,7 +1588,7 @@ export default function App() {
                                 <dl className="dx-dl">
                                     <dt>{o.delivery_type === "pickup" ? "Pickup" : "Delivery to"}</dt>
                                     <dd>{o.delivery_type === "pickup" ? "Customer collects from you" : (o.delivery_address || "No address given")}</dd>
-                                    <dt>WhatsApp</dt><dd className="num">{phoneOf(o) || "—"}</dd>
+                                    <dt>WhatsApp</dt><dd className="num">{showPhone(phoneOf(o)) || "—"}</dd>
                                     {callDisplay && <><dt>Call on</dt><dd><a className="dx-link num" href={"tel:" + callDisplay}>{callDisplay}</a></dd></>}
                                     {o.momo_number && <><dt>MoMo number</dt><dd className="num">{o.momo_number}</dd></>}
                                     <dt>Payment</dt>
@@ -1602,7 +1620,7 @@ export default function App() {
                         <div className="dx-sheet" role="dialog" aria-modal="true" aria-label="Customer details" onClick={e => e.stopPropagation()}>
                             <div className="dx-sheet-head">
                                 <div>
-                                    <p className="dx-crumb num" style={{ margin: 0 }}>{selectedCustomer.phone}</p>
+                                    <p className="dx-crumb num" style={{ margin: 0 }}>{showPhone(selectedCustomer.phone)}</p>
                                     <h2 className="dx-title-sm" style={{ marginTop: 4 }}>{selectedCustomer.name || "Customer"}</h2>
                                 </div>
                                 <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => setSelectedCustomer(null)}><Icon name="close" /></button>
@@ -1890,9 +1908,12 @@ export default function App() {
                                         <p className="dx-crumb" style={{ margin: 0 }}>{todayLong}</p>
                                         <h1 className="dx-title" style={{ marginTop: 6 }}>{greeting}, {shopName}</h1>
                                         <p className="dx-sub">
-                                            {waitingOrders.length > 0
-                                                ? `${waitingOrders.length} ${waitingOrders.length === 1 ? "order is" : "orders are"} waiting for you to accept.`
-                                                : settings.is_open ? "You're open and taking orders on WhatsApp." : "Your shop is closed. Customers are told you're closed."}
+                                            {waitingOrders.length > 0 || waitingChats > 0
+                                                ? [
+                                                    waitingOrders.length > 0 && `${waitingOrders.length} ${waitingOrders.length === 1 ? "order is" : "orders are"} waiting for you to accept`,
+                                                    waitingChats > 0 && `${waitingChats} ${waitingChats === 1 ? "customer wants" : "customers want"} to talk to you`,
+                                                ].filter(Boolean).join(", and ") + "."
+                                                : settings.is_open ? "You're open. Your assistant is answering customers on WhatsApp." : "Your shop is closed. Customers are told you're closed."}
                                         </p>
                                     </div>
                                 </div>
@@ -1953,6 +1974,43 @@ export default function App() {
                                         )}
                                     </section>
                                     <div className="dx-stack">
+                                        <section className="dx-panel" aria-labelledby="pulse-h">
+                                            <div className="dx-panel-head"><h2 id="pulse-h" className="dx-panel-title">Your assistant today</h2></div>
+                                            <div className="dx-list">
+                                                <button type="button" className="dx-list-row dx-pulse" onClick={() => goTo("chats")}>
+                                                    <span className={"dx-pulse-icon" + (waitingChats > 0 ? " is-attn" : "")}><Icon name="chat" size={16} /></span>
+                                                    <span className="dx-pulse-text">
+                                                        <span className="dx-pulse-label">{waitingChats > 0 ? "Customers waiting for you" : "Chats"}</span>
+                                                        <span className="dx-cell-sub">{waitingChats > 0 ? "Your assistant handed these over" : "Your assistant is handling them"}</span>
+                                                    </span>
+                                                    <span className={"dx-pulse-value num" + (waitingChats > 0 ? " attn-text" : "")}>{waitingChats}</span>
+                                                </button>
+                                                {/* Only for shops that take bookings, or that have some today */}
+                                                {pulse.bookings && (pulse.bookings.length > 0 || menuItems.some(i => i.item_type === "service")) && (
+                                                    <button type="button" className="dx-list-row dx-pulse" onClick={() => goTo("bookings")}>
+                                                        <span className="dx-pulse-icon"><Icon name="calendar" size={16} /></span>
+                                                        <span className="dx-pulse-text">
+                                                            <span className="dx-pulse-label">Bookings today</span>
+                                                            <span className="dx-cell-sub truncate">{(() => {
+                                                                const next = pulse.bookings.find(b => new Date(b.starts_at) > new Date());
+                                                                return next ? `Next: ${next.starts_at.slice(11, 16)}, ${next.customer_name || "a customer"}` : pulse.bookings.length ? "No more today" : "None booked";
+                                                            })()}</span>
+                                                        </span>
+                                                        <span className="dx-pulse-value num">{pulse.bookings.length}</span>
+                                                    </button>
+                                                )}
+                                                {pulse.week && (
+                                                    <button type="button" className="dx-list-row dx-pulse" onClick={() => goTo("money")}>
+                                                        <span className="dx-pulse-icon"><Icon name="wallet" size={16} /></span>
+                                                        <span className="dx-pulse-text">
+                                                            <span className="dx-pulse-label">Profit this week</span>
+                                                            <span className="dx-cell-sub">GHS {money(pulse.week.sales)} sales, GHS {money(pulse.week.expenses)} spent</span>
+                                                        </span>
+                                                        <span className={"dx-pulse-value num" + (pulse.week.profit < 0 ? " danger-text" : "")}><small>GHS</small>{money(pulse.week.profit)}</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </section>
                                         <section className="dx-panel">
                                             <div className="dx-panel-body dx-stack" style={{ gap: 12 }}>
                                                 <div>
@@ -2092,7 +2150,7 @@ export default function App() {
                                                     <tbody>
                                                         {customers.map(c => (
                                                             <tr key={c.phone} className="is-clickable" onClick={() => setSelectedCustomer(c)}>
-                                                                <td><div className="dx-cell-main">{c.name || "Customer"}</div><div className="dx-cell-sub num">{c.phone}</div></td>
+                                                                <td><div className="dx-cell-main">{c.name || "Customer"}</div><div className="dx-cell-sub num">{showPhone(c.phone)}</div></td>
                                                                 <td className="is-right num">{c.orders}{c.pending > 0 && <span className="dx-count" style={{ marginLeft: 8 }}>{c.pending} new</span>}</td>
                                                                 <td className="is-right num">{c.delivered}</td>
                                                                 <td className="is-right dx-price">{money(c.revenue)}</td>
@@ -2107,7 +2165,7 @@ export default function App() {
                                                     <button type="button" key={c.phone} className="dx-list-row" onClick={() => setSelectedCustomer(c)}>
                                                         <div className="dx-avatar">{(c.name || "?").charAt(0).toUpperCase()}</div>
                                                         <div style={{ minWidth: 0, flex: 1 }}>
-                                                            <div style={{ fontWeight: 600 }} className="truncate">{c.name || c.phone}</div>
+                                                            <div style={{ fontWeight: 600 }} className="truncate">{c.name || showPhone(c.phone)}</div>
                                                             <div className="dx-cell-sub">{c.orders} {c.orders === 1 ? "order" : "orders"} · last {agoText(c.lastOrderAt)}</div>
                                                         </div>
                                                         <span className="dx-price">GHS {money(c.revenue)}</span>

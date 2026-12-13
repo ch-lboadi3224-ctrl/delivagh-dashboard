@@ -117,7 +117,7 @@ export default function Chats({ notify, onWaitingChange }) {
                                                 <span className="dx-cell-sub num">{ago(c.last_message_at)}</span>
                                             </div>
                                             <div className="dx-spread" style={{ gap: 8 }}>
-                                                <span className="dx-cell-sub truncate">{c.last_message ? (c.last_message.sender === "customer" ? "" : (SENDER[c.last_message.sender] || "") + ": ") + (c.last_message.body || "") : c.handoff_reason || ""}</span>
+                                                <span className="dx-cell-sub truncate">{c.last_message ? (SENDER[c.last_message.sender] && c.last_message.sender !== "customer" ? SENDER[c.last_message.sender] + ": " : "") + (c.last_message.body || "") : c.handoff_reason || ""}</span>
                                                 {c.status === "human" && <span className="dx-tag is-attn">You</span>}
                                             </div>
                                         </div>
