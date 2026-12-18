@@ -240,7 +240,7 @@ export default function Landing() {
                                 <p className="st-eyebrow">Pricing</p>
                                 <h2 className="st-h2">Pay for what your shop needs</h2>
                             </div>
-                            <p>A monthly plan, plus 2% on orders paid through Delivagh. No setup fee.</p>
+                            <p>A monthly plan, plus 3% on orders paid through Delivagh. No setup fee.</p>
                         </div>
                         <ul className="st-plans st-reveal">
                             {PLANS.map(p => (

@@ -30,7 +30,6 @@ export default function Admin() {
     const [lastOrder, setLastOrder] = useState(null);
     const [selectedBiz, setSelectedBiz] = useState(null);
     const [botConfig, setBotConfig] = useState({});
-    const [paymentConfig, setPaymentConfig] = useState({});
     const [saving, setSaving] = useState(false);
     const [paymentSaving, setPaymentSaving] = useState(false);
     const [saveMsg, setSaveMsg] = useState("");
@@ -49,6 +48,11 @@ export default function Admin() {
         password: "",
     });
     const [registeredCustomers, setRegisteredCustomers] = useState([]);
+    // Totals over every order (the overview only loads the latest 500)
+    const [totals, setTotals] = useState(null); // { orderCount, customerCount, byShop }
+    const [waAccounts, setWaAccounts] = useState([]); // shops' own WhatsApp numbers
+    const [loadError, setLoadError] = useState("");
+    const [feeInput, setFeeInput] = useState("2");
     const [webhookLogs, setWebhookLogs] = useState([]);
     const [webhookLogsError, setWebhookLogsError] = useState("");
     const [webhookFilter, setWebhookFilter] = useState("");
@@ -87,8 +91,10 @@ export default function Admin() {
                 setAuthed(true);
                 setPwInput("");
             } else {
-                setPwError("Incorrect password");
-                setTimeout(() => setPwError(""), 3000);
+                setPwError(response.status === 401 ? "Incorrect password"
+                    : response.status === 429 ? "Too many tries. Wait 15 minutes, then sign in again."
+                    : "The server had a problem (HTTP " + response.status + "). Please try again.");
+                setTimeout(() => setPwError(""), 6000);
             }
         } catch {
             setPwError("Could not reach the server. Please try again.");
@@ -146,6 +152,9 @@ export default function Admin() {
 
     // All admin data comes from the backend (admin key checked there), never
     // straight from the database with the public key.
+    // Reads a response body without throwing when the server sent no JSON.
+    const readJson = r => r.json().catch(() => ({}));
+
     async function adminGet(path) {
         const r = await fetch(API + path, { headers: { "Content-Type": "application/json", "x-admin-key": adminKey } });
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -154,11 +163,19 @@ export default function Admin() {
 
     async function fetchAll() {
         let overview;
-        try { overview = await adminGet("/admin/overview"); }
-        catch (e) { console.error("Could not load admin data:", e); return; }
+        try { overview = await adminGet("/admin/overview"); setLoadError(""); }
+        catch (e) {
+            console.error("Could not load admin data:", e);
+            setLoadError(String(e.message).includes("401") ? "Your admin password is no longer accepted. Sign out and sign in again."
+                : String(e.message).includes("429") ? "Too many requests to the server. The figures will refresh again in a few minutes."
+                : "Could not load the latest data (" + e.message + "). The figures below may be out of date.");
+            return;
+        }
         const { businesses: biz, orders: ord, customers: custRows, botSettings } = overview;
         setRegisteredCustomers(custRows || []);
         adminGet("/admin/signups").then(d => setSignups(d.signups || [])).catch(e => console.error("Could not load sign-ups:", e));
+        adminGet("/admin/totals").then(setTotals).catch(e => console.error("Could not load totals:", e));
+        adminGet("/admin/whatsapp-accounts").then(d => setWaAccounts(d.accounts || [])).catch(e => console.error("Could not load WhatsApp numbers:", e));
         adminGet("/admin/assistant").then(d => setAssistant({ plans: d.plans || [], industries: d.industries || [], waitingByShop: d.waitingByShop || {} })).catch(e => console.error("Could not load assistant data:", e));
 
         let userMap = {};
@@ -204,18 +221,21 @@ export default function Admin() {
         const biz = businesses.find(b => b.id === id);
         if (!biz) { setActionLoading(p => ({ ...p, [id]: null })); return; }
 
-        const r = await fetch(API + "/admin/approve", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ id, businessName: biz.name, phone: biz.phone, botGreeting: biz.bot_greeting })
-        });
-        const data = await r.json();
-
-        if (!r.ok || data.error) {
-            setSaveMsg("Could not approve: " + (data.error || "unknown error"));
-        } else {
-            setSaveMsg(biz.name + " approved and live on bot ✓");
-            setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status: "active" } : b));
+        try {
+            const r = await fetch(API + "/admin/approve", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ id, businessName: biz.name, phone: biz.phone, botGreeting: biz.bot_greeting })
+            });
+            const data = await readJson(r);
+            if (!r.ok || data.error) {
+                setSaveMsg("Could not approve: " + (data.error || "HTTP " + r.status));
+            } else {
+                setSaveMsg(biz.name + " approved and live on bot ✓");
+                setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status: "active" } : b));
+            }
+        } catch (e) {
+            setSaveMsg("Could not approve: " + (e.message || "network error"));
         }
         setActionLoading(p => ({ ...p, [id]: null }));
         await fetchAll();
@@ -247,15 +267,21 @@ export default function Admin() {
         const biz = businesses.find(b => b.id === id);
         if (!biz) { setActionLoading(p => ({ ...p, [id]: null })); return; }
 
-        const r = await fetch(API + "/admin/reject", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ id, businessName: biz.name })
-        });
-
-        if (r.ok) {
-            setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status: "rejected" } : b));
-            setSaveMsg(biz.name + " rejected ✓");
+        try {
+            const r = await fetch(API + "/admin/reject", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ id, businessName: biz.name })
+            });
+            const data = await readJson(r);
+            if (r.ok && !data.error) {
+                setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status: "rejected" } : b));
+                setSaveMsg(biz.name + " rejected ✓");
+            } else {
+                setSaveMsg("Could not reject: " + (data.error || "HTTP " + r.status));
+            }
+        } catch (e) {
+            setSaveMsg("Could not reject: " + (e.message || "network error"));
         }
         setActionLoading(p => ({ ...p, [id]: null }));
         await fetchAll();
@@ -267,18 +293,21 @@ export default function Admin() {
         const biz = businesses.find(b => b.id === id);
         if (!biz) { setActionLoading(p => ({ ...p, [id]: null })); return; }
 
-        const r = await fetch(API + "/admin/suspend", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ id, businessName: biz.name, newStatus, phone: biz.phone, botGreeting: biz.bot_greeting })
-        });
-        const data = await r.json();
-
-        if (!r.ok || data.error) {
-            setSaveMsg("Action failed: " + (data.error || "unknown error"));
-        } else {
-            setSaveMsg(biz.name + (newStatus === "suspended" ? " suspended ✓" : " reactivated ✓"));
-            setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status: newStatus } : b));
+        try {
+            const r = await fetch(API + "/admin/suspend", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ id, businessName: biz.name, newStatus, phone: biz.phone, botGreeting: biz.bot_greeting })
+            });
+            const data = await readJson(r);
+            if (!r.ok || data.error) {
+                setSaveMsg("Action failed: " + (data.error || "HTTP " + r.status));
+            } else {
+                setSaveMsg(biz.name + (newStatus === "suspended" ? " suspended ✓" : " reactivated ✓"));
+                setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status: newStatus } : b));
+            }
+        } catch (e) {
+            setSaveMsg("Action failed: " + (e.message || "network error"));
         }
         setActionLoading(p => ({ ...p, [id]: null }));
         await fetchAll();
@@ -313,9 +342,9 @@ export default function Admin() {
             body: JSON.stringify({ id: selectedBiz.id, ...botConfig, business_context: (botConfig.business_context || "").trim() })
         });
 
-        const data = await r.json();
+        const data = await readJson(r);
         if (!r.ok || data.error) {
-            setSaveMsg("Could not save: " + (data.error || "unknown error"));
+            setSaveMsg("Could not save: " + (data.error || "HTTP " + r.status));
         } else {
             setSaveMsg("Saved!");
         }
@@ -325,36 +354,32 @@ export default function Admin() {
 
     function openPaymentConfig(biz) {
         setSelectedBiz(biz);
-        setPaymentConfig({
-            commission_type: biz.commission_type || "flat",
-            commission_value: typeof biz.commission_value === "number" ? biz.commission_value : (parseFloat(biz.commission_value) || 1),
-        });
+        setFeeInput(String(feePct(biz)));
         setPaymentMsg("");
         setActivePage("payments");
     }
 
+    // The fee is stored with the shop's plan settings (same as the AI assistant page).
     async function savePaymentConfig() {
         if (!selectedBiz) return;
         setPaymentSaving(true);
         setPaymentMsg("");
-        const payload = {
-            commission_type: paymentConfig.commission_type || "flat",
-            commission_value: parseFloat(paymentConfig.commission_value) || 0,
-        };
-        const r = await fetch(API + "/admin/commission", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ id: selectedBiz.id, ...payload }),
-        }).catch(e => ({ ok: false, json: async () => ({ error: e.message }) }));
-        if (!r.ok) {
-            const body = await r.json().catch(() => ({}));
-            setPaymentMsg("Could not save: " + (body.error || "error"));
+        try {
+            const r = await fetch(API + "/admin/shop-assistant", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ business_name: selectedBiz.name, transaction_fee_pct: feeInput }),
+            });
+            const body = await readJson(r);
+            if (!r.ok) throw new Error(body.error || "HTTP " + r.status);
+            setSelectedBiz(b => b ? { ...b, transaction_fee_pct: parseFloat(feeInput) } : b);
+            setPaymentMsg("Fee saved");
+            await fetchAll();
+        } catch (e) {
+            setPaymentMsg("Could not save: " + e.message);
+        } finally {
             setPaymentSaving(false);
-            return;
         }
-        setPaymentMsg("Commission saved");
-        setPaymentSaving(false);
-        await fetchAll();
     }
 
     async function resyncBotBusinesses() {
@@ -365,7 +390,7 @@ export default function Admin() {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
             });
-            const data = await r.json();
+            const data = await readJson(r);
             if (!r.ok || !data?.success) {
                 const reason = data?.error || (data?.failures?.[0]?.error) || "unknown error";
                 setSaveMsg("Bot resync failed: " + reason);
@@ -412,14 +437,22 @@ export default function Admin() {
 
     async function saveBotSwitch() {
         setBotSwitchLoading(true);
-        await fetch(API + "/admin/bot-settings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-            body: JSON.stringify({ bot_active: botActive, offline_message: botOfflineMessage }),
-        }).catch(e => console.error("Bot switch save failed:", e));
+        let result = "Saved";
+        try {
+            const r = await fetch(API + "/admin/bot-settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ bot_active: botActive, offline_message: botOfflineMessage }),
+            });
+            const d = await readJson(r);
+            if (!r.ok || d.error) result = "Couldn't save: " + (d.error || "HTTP " + r.status);
+        } catch (e) {
+            result = "Couldn't save: " + (e.message || "network error");
+        }
         setBotSwitchLoading(false);
-        setBotSwitchSaved(true);
-        setTimeout(() => setBotSwitchSaved(false), 3000);
+        setBotSwitchSaved(result);
+        if (result === "Saved") setTimeout(() => setBotSwitchSaved(false), 3000);
+        else fetchAll(); // show the switch as it really is
     }
 
     async function saveSiteSwitch(nextActive) {
@@ -484,7 +517,7 @@ export default function Admin() {
                     password: vendorForm.password.trim(),
                 })
             });
-            const data = await r.json();
+            const data = await readJson(r);
             if (!r.ok || data.error) {
                 setCreateVendorErr(data.error || "Could not create vendor.");
                 setCreatingVendor(false);
@@ -511,41 +544,48 @@ export default function Admin() {
     const today = new Date().toDateString();
     const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === today);
 
-    function bizOrders(name) { return orders.filter(o => o.business_name === name); }
-    function bizRevenue(name) { return orders.filter(o => o.business_name === name && o.payment_status === "paid").reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0); }
+    // Per-shop figures over every order, from /admin/totals. Until that loads,
+    // fall back to the latest 500 orders.
+    const emptyTotals = { orders: 0, today: 0, delivered: 0, waiting: 0, paid: 0, momo: 0, cash: 0, withAmount: 0, amountSum: 0 };
+    const recentByShop = orders.reduce((acc, o) => {
+        const t = acc[o.business_name] || (acc[o.business_name] = { ...emptyTotals });
+        const amount = parseFloat(o.total_amount) || 0;
+        t.orders++;
+        if (new Date(o.created_at).toDateString() === today) t.today++;
+        if (o.status === "delivered") t.delivered++;
+        if (o.status === "pending") t.waiting++;
+        if (amount) { t.withAmount++; t.amountSum += amount; }
+        if (o.payment_status === "paid") { t.paid += amount; if (o.payment_method === "momo") t.momo += amount; else t.cash += amount; }
+        return acc;
+    }, {});
+    const byShop = totals?.byShop || recentByShop;
+    const shopTotals = name => byShop[name] || emptyTotals;
     const bizByName = businesses.reduce((acc, biz) => ({ ...acc, [biz.name]: biz }), {});
 
-    function orderPlatformCut(order, biz) {
-        if (!biz || order.payment_status !== "paid") return 0;
-        const orderAmount = parseFloat(order.total_amount) || 0;
-        const commissionType = biz.commission_type || "flat";
-        const commissionValue = parseFloat(biz.commission_value) || 0;
-        if (commissionType === "percent") return (orderAmount * commissionValue) / 100;
-        if (commissionType === "flat") return commissionValue;
-        return 0;
-    }
+    // Delivagh takes a fee on every paid order: the shop's transaction_fee_pct, 3% by default.
+    const feePct = biz => { const v = parseFloat(biz?.transaction_fee_pct); return Number.isFinite(v) ? v : 3; };
+    function bizFee(name) { return shopTotals(name).paid * feePct(bizByName[name]) / 100; }
+    function bizRevenue(name) { return shopTotals(name).paid; }
 
-    // MoMo payments land in the DelivaGH Kora account; cash goes straight to the vendor.
-    // The vendor is owed the MoMo money minus the platform's commission on all paid orders.
+    // MoMo payments land in the Delivagh Kora account; cash goes straight to the shop.
+    // The shop is owed the MoMo money minus Delivagh's fee on all its paid orders.
     function bizPayout(name) {
-        const paid = orders.filter(o => o.business_name === name && o.payment_status === "paid");
-        const sum = list => list.reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0);
-        const momo = sum(paid.filter(o => o.payment_method === "momo"));
-        const cash = sum(paid.filter(o => o.payment_method !== "momo"));
-        const commission = bizPlatformEarnings(name);
-        return { momo, cash, commission, owed: momo - commission };
+        const t = shopTotals(name);
+        const fee = bizFee(name);
+        return { momo: t.momo, cash: t.cash, fee, owed: t.momo - fee };
     }
 
-    function bizPlatformEarnings(name) {
-        const biz = bizByName[name];
-        return orders.filter(o => o.business_name === name).reduce((sum, order) => sum + orderPlatformCut(order, biz), 0);
-    }
-
-    const platformRevenueByRules = orders.reduce((sum, order) => {
-        const biz = bizByName[order.business_name];
-        return sum + orderPlatformCut(order, biz);
-    }, 0);
-
+    // Shops' own WhatsApp numbers
+    const waByShop = Object.fromEntries(waAccounts.map(a => [a.business_name, a]));
+    const waConnected = waAccounts.filter(a => a.status === "connected");
+    const waDisconnected = waAccounts.filter(a => a.status !== "connected");
+    const waTag = biz => {
+        const a = waByShop[biz.name];
+        if (!a) return <span className="dx-tag is-plain is-outline">Shared number</span>;
+        if (a.status !== "connected") return <span className="dx-tag is-danger" title={a.last_error || ""}>Number disconnected</span>;
+        if (a.last_error) return <span className="dx-tag is-danger" title={a.last_error}>Own number, error</span>;
+        return <span className="dx-tag is-accent" title={a.verified_name || ""}>{a.display_phone_number || "Own number"}</span>;
+    };
 
     const whFilter = webhookFilter.trim().toLowerCase();
     const filteredWebhookLogs = whFilter
@@ -561,15 +601,15 @@ export default function Admin() {
     const shortId = id => "#" + String(id || "").substring(0, 8).toUpperCase();
     const phoneOf = p => String(p || "").replace(/^whatsapp:/i, "");
     const dateOf = iso => iso ? new Date(iso).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" }) : "—";
-    const paidTotal = orders.filter(o => o.payment_status === "paid").reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0);
-    // Plans and the 2% fee: what Delivagh earns.
+    const allShopTotals = Object.values(byShop);
+    const paidTotal = allShopTotals.reduce((s, t) => s + t.paid, 0);
+    const avgOrder = (() => { const n = allShopTotals.reduce((s, t) => s + t.withAmount, 0); return n ? allShopTotals.reduce((s, t) => s + t.amountSum, 0) / n : 0; })();
+    const ordersScope = totals ? "all orders" : "last 500 orders";
+    // Plans and the 3% fee: what Delivagh earns.
     const planById = Object.fromEntries(assistant.plans.map(pl => [pl.id, pl]));
     const planOf = biz => planById[biz.plan] || null;
     const planIncome = active.reduce((sum, b) => sum + (parseFloat(planOf(b)?.price_ghs) || 0), 0);
-    const feeIncome = orders.filter(o => o.payment_status === "paid").reduce((sum, o) => {
-        const pct = parseFloat(bizByName[o.business_name]?.transaction_fee_pct ?? 2) || 0;
-        return sum + (parseFloat(o.total_amount) || 0) * pct / 100;
-    }, 0);
+    const feeIncome = Object.keys(byShop).reduce((sum, name) => sum + bizFee(name), 0);
     const agentShops = businesses.filter(b => b.ai_engine === "agent");
     const waitingChats = Object.values(assistant.waitingByShop).reduce((a, n) => a + n, 0);
     const industryLabel = id => { const l = assistant.industries.find(i => i.id === id)?.label || id || "—"; return l.charAt(0).toUpperCase() + l.slice(1); };
@@ -596,8 +636,6 @@ export default function Admin() {
         const [cls, label] = map[status] || ["", "Unknown"];
         return <span className={"dx-health " + cls}><span className="dx-led" />{label}</span>;
     };
-    const commissionText = biz => biz.commission_type === "percent" ? `${parseFloat(biz.commission_value || 0)}%`
-        : biz.commission_type === "none" ? "None" : `GHS ${money(biz.commission_value)}`;
     const shopInitial = name => (name || "?").trim().charAt(0).toUpperCase();
     const themeName = theme === "dark" ? "dark" : "light";
     const toggleTheme = () => setTheme(themeName === "dark" ? "light" : "dark");
@@ -709,6 +747,7 @@ export default function Admin() {
                             ))}
                         </div>
 
+                        {loadError && <p className="dx-msg is-error" role="alert" style={{ marginBottom: 16 }}>{loadError}</p>}
                         {saveMsg && activePage !== "botconfig" && (
                             <p className={"dx-msg " + (flashIsError ? "is-error" : "is-ok")} role="status" style={{ marginBottom: 16 }}>{saveMsg.replace(/ ✓$/, ".")}</p>
                         )}
@@ -733,9 +772,9 @@ export default function Admin() {
                                 )}
                                 <div className="dx-kpis">
                                     <div className="dx-kpi"><p className="dx-kpi-label">Live shops</p><p className="dx-kpi-value">{active.length}</p><p className="dx-kpi-note">{businesses.length} signed up</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Orders today</p><p className="dx-kpi-value">{todayOrders.length}</p><p className="dx-kpi-note">{orders.length} in the last 500</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Orders today</p><p className="dx-kpi-value">{todayOrders.length}</p><p className="dx-kpi-note">{totals ? totals.orderCount + " in total" : orders.length + " in the last 500"}</p></div>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Plan income</p><p className="dx-kpi-value"><small>GHS</small>{money(planIncome)}</p><p className="dx-kpi-note">a month, from {active.length} live {active.length === 1 ? "shop" : "shops"}</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">of GHS {money(paidTotal)} paid, last 500 orders</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">of GHS {money(paidTotal)} paid, {ordersScope}</p></div>
                                 </div>
                                 <section className="dx-panel">
                                     <div className="dx-panel-head"><h2 className="dx-panel-title">AI assistant</h2><button type="button" className="dx-link" onClick={() => go("assistant")}>Manage</button></div>
@@ -778,6 +817,9 @@ export default function Admin() {
                                             {[["Backend API", health.backend], ["Database", health.supabase], ["WhatsApp bot", health.groq]].map(([label, st]) => (
                                                 <div key={label} className="dx-list-row"><span style={{ flex: 1 }}>{label}</span>{health_(st)}</div>
                                             ))}
+                                            <div className="dx-list-row"><span style={{ flex: 1 }}>Shops' own WhatsApp numbers</span>{waDisconnected.length
+                                                ? <span className="dx-tag is-danger">{waDisconnected.length} disconnected</span>
+                                                : <span className="dx-tag is-plain is-outline">{waConnected.length} connected</span>}</div>
                                             <div className="dx-list-row"><span style={{ flex: 1 }}>Website</span><span className={"dx-tag " + (siteActive ? "is-accent" : "is-danger")}>{siteActive ? "On" : "Off"}</span></div>
                                             <div className="dx-list-row"><span style={{ flex: 1 }}>Bot replies</span><span className={"dx-tag " + (botActive ? "is-accent" : "is-danger")}>{botActive ? "On" : "Off for everyone"}</span></div>
                                         </div>
@@ -887,7 +929,7 @@ export default function Admin() {
                                         <>
                                             <div className="dx-table-wrap dx-hide-phone">
                                                 <table className="dx-table">
-                                                    <thead><tr><th>Shop</th><th>Status</th><th className="is-right">Orders</th><th className="is-right">Paid (GHS)</th><th>Plan</th><th>Assistant</th><th>Joined</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                                                    <thead><tr><th>Shop</th><th>Status</th><th className="is-right">Orders</th><th className="is-right">Paid (GHS)</th><th>Plan</th><th>Assistant</th><th>WhatsApp</th><th>Joined</th><th><span className="sr-only">Actions</span></th></tr></thead>
                                                     <tbody>
                                                         {shopsShown.map(biz => (
                                                             <tr key={biz.id}>
@@ -898,10 +940,11 @@ export default function Admin() {
                                                                     </div>
                                                                 </td>
                                                                 <td>{statusTag(biz.status || "pending")}</td>
-                                                                <td className="is-right num">{bizOrders(biz.name).length}</td>
+                                                                <td className="is-right num">{shopTotals(biz.name).orders}</td>
                                                                 <td className="is-right dx-price">{money(bizRevenue(biz.name))}</td>
                                                                 <td>{planOf(biz)?.name || biz.plan || "—"}</td>
                                                                 <td>{engineTag(biz)}</td>
+                                                                <td>{waTag(biz)}</td>
                                                                 <td className="muted num nowrap">{dateOf(biz.created_at)}</td>
                                                                 <td className="is-right">
                                                                     <div className="dx-row" style={{ justifyContent: "flex-end", flexWrap: "nowrap", gap: 4 }}>
@@ -923,9 +966,11 @@ export default function Admin() {
                                                         <div className="dx-spread">
                                                             <div className="dx-row" style={{ flexWrap: "nowrap", gap: 10, minWidth: 0 }}>
                                                                 <div className="dx-avatar">{shopInitial(biz.name)}</div>
-                                                                <div style={{ minWidth: 0 }}><div className="dx-cell-main truncate">{biz.name}</div><div className="dx-cell-sub">{bizOrders(biz.name).length} orders · GHS {money(bizRevenue(biz.name))}</div></div>
+                                                                <div style={{ minWidth: 0 }}><div className="dx-cell-main truncate">{biz.name}</div><div className="dx-cell-sub">{shopTotals(biz.name).orders} orders · GHS {money(bizRevenue(biz.name))}</div></div>
                                                             </div>
                                                             {statusTag(biz.status || "pending")}
+                                                        </div>
+                                                        <div>{waTag(biz)}
                                                         </div>
                                                         <div className="dx-row" style={{ gap: 6 }}>
                                                             <button type="button" className="dx-btn is-sm" onClick={() => openBotConfig(biz)}>Bot</button>
@@ -949,7 +994,7 @@ export default function Admin() {
                                 <div className="dx-page-head">
                                     <div>
                                         <h1 className="dx-title">Customers</h1>
-                                        <p className="dx-sub">{registeredCustomers.length} people who signed up through the WhatsApp form.</p>
+                                        <p className="dx-sub">{totals?.customerCount ?? registeredCustomers.length} people who signed up through the WhatsApp form.{(totals?.customerCount ?? 0) > registeredCustomers.length ? ` Showing the latest ${registeredCustomers.length}.` : ""}</p>
                                     </div>
                                 </div>
                                 <div className="dx-panel">
@@ -1045,6 +1090,27 @@ export default function Admin() {
                                         </div>
                                     </section>
                                     <section className="dx-panel">
+                                        <div className="dx-panel-head"><h2 className="dx-panel-title">Shops' own WhatsApp numbers</h2><span className="dx-hint num">{waConnected.length} connected · {waAccounts.length - waConnected.length} disconnected</span></div>
+                                        {waAccounts.length === 0 ? <div className="dx-empty"><p>No shop has connected its own number yet. They all use the shared Delivagh number.</p></div> : (
+                                            <div className="dx-table-wrap">
+                                                <table className="dx-table" style={{ minWidth: 720 }}>
+                                                    <thead><tr><th>Shop</th><th>Number</th><th>Status</th><th>Since</th><th>Reason</th></tr></thead>
+                                                    <tbody>
+                                                        {waAccounts.map(a => (
+                                                            <tr key={a.business_name}>
+                                                                <td className="dx-cell-main">{a.business_name}{a.verified_name && <div className="dx-cell-sub">{a.verified_name}</div>}</td>
+                                                                <td className="num nowrap">{a.display_phone_number || "—"}{a.coexistence && <div className="dx-cell-sub">Also on the Business app</div>}</td>
+                                                                <td>{a.status === "connected" ? <span className="dx-tag is-accent">Connected</span> : <span className="dx-tag">Disconnected</span>}</td>
+                                                                <td className="muted num nowrap">{dateOf(a.status === "connected" ? a.connected_at : a.disconnected_at)}</td>
+                                                                <td className={a.last_error ? "danger-text" : "faint"} style={{ maxWidth: 320 }} title={a.last_error || ""}>{a.last_error || (a.status === "connected" ? "None" : "—")}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </section>
+                                    <section className="dx-panel">
                                         <div className="dx-panel-head"><h2 className="dx-panel-title">Latest orders</h2><span className="dx-hint num">{orders.length} loaded · {businesses.length} shops</span></div>
                                         <div className="dx-table-wrap">
                                             <table className="dx-table">
@@ -1074,31 +1140,31 @@ export default function Admin() {
                                 <div className="dx-page-head">
                                     <div>
                                         <h1 className="dx-title">Analytics</h1>
-                                        <p className="dx-sub">Based on the latest 500 orders.</p>
+                                        <p className="dx-sub">{totals ? `Based on all ${totals.orderCount} orders.` : "Based on the latest 500 orders. Totals over all orders are still loading."}</p>
                                     </div>
                                 </div>
                                 <div className="dx-kpis" style={{ "--cols": 3, marginBottom: 20 }}>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Paid order value</p><p className="dx-kpi-value"><small>GHS</small>{money(paidTotal)}</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Platform earnings</p><p className="dx-kpi-value"><small>GHS</small>{money(platformRevenueByRules)}</p><p className="dx-kpi-note">From each shop's commission</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Average order</p><p className="dx-kpi-value"><small>GHS</small>{money(orders.filter(o => o.total_amount).length ? orders.filter(o => o.total_amount).reduce((s, o) => s + parseFloat(o.total_amount || 0), 0) / orders.filter(o => o.total_amount).length : 0)}</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Delivagh fees</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">Each shop's fee on paid orders (3% unless changed)</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Average order</p><p className="dx-kpi-value"><small>GHS</small>{money(avgOrder)}</p></div>
                                 </div>
                                 <section className="dx-panel">
                                     <div className="dx-panel-head"><h2 className="dx-panel-title">By shop</h2></div>
                                     <div className="dx-table-wrap">
                                         <table className="dx-table" style={{ minWidth: 760 }}>
-                                            <thead><tr><th>Shop</th><th className="is-right">Orders</th><th className="is-right">Today</th><th className="is-right">Delivered</th><th className="is-right">Waiting</th><th className="is-right">Paid (GHS)</th><th className="is-right">Earnings (GHS)</th></tr></thead>
+                                            <thead><tr><th>Shop</th><th className="is-right">Orders</th><th className="is-right">Today</th><th className="is-right">Delivered</th><th className="is-right">Waiting</th><th className="is-right">Paid (GHS)</th><th className="is-right">Fees (GHS)</th></tr></thead>
                                             <tbody>
                                                 {businesses.map(biz => {
-                                                    const bo = bizOrders(biz.name);
+                                                    const t = shopTotals(biz.name);
                                                     return (
                                                         <tr key={biz.id}>
                                                             <td><div className="dx-cell-main">{biz.name}</div><div className="dx-cell-sub">{statusTag(biz.status || "pending")}</div></td>
-                                                            <td className="is-right num">{bo.length}</td>
-                                                            <td className="is-right num">{bo.filter(o => new Date(o.created_at).toDateString() === today).length}</td>
-                                                            <td className="is-right num">{bo.filter(o => o.status === "delivered").length}</td>
-                                                            <td className={"is-right num" + (bo.some(o => o.status === "pending") ? " attn-text" : "")}>{bo.filter(o => o.status === "pending").length}</td>
+                                                            <td className="is-right num">{t.orders}</td>
+                                                            <td className="is-right num">{t.today}</td>
+                                                            <td className="is-right num">{t.delivered}</td>
+                                                            <td className={"is-right num" + (t.waiting ? " attn-text" : "")}>{t.waiting}</td>
                                                             <td className="is-right dx-price">{money(bizRevenue(biz.name))}</td>
-                                                            <td className="is-right dx-price">{money(bizPlatformEarnings(biz.name))}</td>
+                                                            <td className="is-right dx-price">{money(bizFee(biz.name))}</td>
                                                         </tr>
                                                     );
                                                 })}
@@ -1117,12 +1183,12 @@ export default function Admin() {
                                         <div className="dx-page-head">
                                             <div>
                                                 <h1 className="dx-title">Payouts</h1>
-                                                <p className="dx-sub">MoMo payments land in the Delivagh Kora account. Pay each shop its share yourself, using these figures.</p>
+                                                <p className="dx-sub">MoMo payments land in the Delivagh Kora account. Pay each shop its share yourself, using these figures. {totals ? "Counts all paid orders." : "Still loading totals over all orders: these figures only count the latest 500 for now."}</p>
                                             </div>
                                         </div>
                                         <div className="dx-panel dx-table-wrap">
                                             <table className="dx-table" style={{ minWidth: 640 }}>
-                                                <thead><tr><th>Shop</th><th className="is-right">MoMo held</th><th className="is-right">Commission</th><th className="is-right">To pay the shop</th><th><span className="sr-only">Open</span></th></tr></thead>
+                                                <thead><tr><th>Shop</th><th className="is-right">MoMo held</th><th className="is-right">Delivagh fee</th><th className="is-right">To pay the shop</th><th><span className="sr-only">Open</span></th></tr></thead>
                                                 <tbody>
                                                     {businesses.filter(b => b.status !== "rejected").map(b => {
                                                         const p = bizPayout(b.name);
@@ -1130,7 +1196,7 @@ export default function Admin() {
                                                             <tr key={b.id} className="is-clickable" onClick={() => openPaymentConfig(b)}>
                                                                 <td className="dx-cell-main">{b.name}</td>
                                                                 <td className="is-right dx-price">{money(p.momo)}</td>
-                                                                <td className="is-right num muted">{money(p.commission)}</td>
+                                                                <td className="is-right num muted">{money(p.fee)}</td>
                                                                 <td className={"is-right dx-price" + (p.owed < 0 ? " danger-text" : "")}>{p.owed < 0 ? "−" : ""}{money(Math.abs(p.owed))}</td>
                                                                 <td className="is-right faint"><Icon name="chevronRight" size={16} /></td>
                                                             </tr>
@@ -1148,31 +1214,22 @@ export default function Admin() {
                                                 <div>
                                                     <button type="button" className="dx-link dx-row" style={{ gap: 4, marginBottom: 8 }} onClick={() => { setSelectedBiz(null); setPaymentMsg(""); }}><Icon name="chevronLeft" size={15} />All payouts</button>
                                                     <h1 className="dx-title">{selectedBiz.name}</h1>
-                                                    <p className="dx-sub">All paid orders so far.</p>
+                                                    <p className="dx-sub">{totals ? "All paid orders so far." : "Latest 500 orders only, totals still loading."}</p>
                                                 </div>
                                             </div>
                                             <div className="dx-kpis" style={{ marginBottom: 24 }}>
                                                 <div className="dx-kpi"><p className="dx-kpi-label">MoMo held by Delivagh</p><p className="dx-kpi-value"><small>GHS</small>{money(p.momo)}</p><p className="dx-kpi-note">In the Kora account</p></div>
                                                 <div className="dx-kpi"><p className="dx-kpi-label">Cash taken by the shop</p><p className="dx-kpi-value"><small>GHS</small>{money(p.cash)}</p><p className="dx-kpi-note">Already with them</p></div>
-                                                <div className="dx-kpi"><p className="dx-kpi-label">Commission</p><p className="dx-kpi-value"><small>GHS</small>{money(p.commission)}</p><p className="dx-kpi-note">{commissionText(selectedBiz)} per paid order</p></div>
-                                                <div className={"dx-kpi" + (p.owed < 0 ? " is-attn" : "")}><p className="dx-kpi-label">{p.owed >= 0 ? "To pay the shop" : "Shop owes Delivagh"}</p><p className="dx-kpi-value"><small>GHS</small>{money(Math.abs(p.owed))}</p><p className="dx-kpi-note">MoMo held minus commission</p></div>
+                                                <div className="dx-kpi"><p className="dx-kpi-label">Delivagh fee</p><p className="dx-kpi-value"><small>GHS</small>{money(p.fee)}</p><p className="dx-kpi-note">{feePct(selectedBiz)}% of all paid orders, MoMo and cash</p></div>
+                                                <div className={"dx-kpi" + (p.owed < 0 ? " is-attn" : "")}><p className="dx-kpi-label">{p.owed >= 0 ? "To pay the shop" : "Shop owes Delivagh"}</p><p className="dx-kpi-value"><small>GHS</small>{money(Math.abs(p.owed))}</p><p className="dx-kpi-note">MoMo held minus the fee</p></div>
                                             </div>
                                             <section className="dx-setting-group" style={{ paddingTop: 0, borderTop: 0 }}>
-                                                <div><h2>Commission</h2><p>What Delivagh keeps from each paid order of this shop.</p></div>
+                                                <div><h2>Fee</h2><p>What Delivagh keeps from each paid order of this shop. 3% unless you change it.</p></div>
                                                 <form className="dx-setting-fields" onSubmit={e => { e.preventDefault(); savePaymentConfig(); }}>
-                                                    <div className="dx-form-grid">
-                                                        <label className="dx-field"><span className="dx-label">Type</span>
-                                                            <select className="dx-select" value={paymentConfig.commission_type || "flat"} onChange={e => setPaymentConfig(c => ({ ...c, commission_type: e.target.value }))}>
-                                                                <option value="flat">Fixed amount per order (GHS)</option>
-                                                                <option value="percent">Percentage of the order</option>
-                                                                <option value="none">No commission</option>
-                                                            </select></label>
-                                                        <label className="dx-field"><span className="dx-label">{paymentConfig.commission_type === "percent" ? "Percent" : "Amount (GHS)"}</span>
-                                                            <input className="dx-input num" type="number" min="0" step="0.01" disabled={paymentConfig.commission_type === "none"} value={paymentConfig.commission_value ?? 0}
-                                                                onChange={e => setPaymentConfig(c => ({ ...c, commission_value: e.target.value }))} /></label>
-                                                    </div>
+                                                    <label className="dx-field" style={{ maxWidth: 220 }}><span className="dx-label">Fee on paid orders (%)</span>
+                                                        <input className="dx-input num" type="number" min="0" max="20" step="0.5" value={feeInput} onChange={e => setFeeInput(e.target.value)} /></label>
                                                     {paymentMsg && <p className={"dx-msg " + (paymentMsg.startsWith("Could not") ? "is-error" : "is-ok")} role="status">{paymentMsg}</p>}
-                                                    <button type="submit" className="dx-btn is-primary" style={{ alignSelf: "flex-start" }} disabled={paymentSaving}>{paymentSaving ? "Saving…" : "Save commission"}</button>
+                                                    <button type="submit" className="dx-btn is-primary" style={{ alignSelf: "flex-start" }} disabled={paymentSaving}>{paymentSaving ? "Saving…" : "Save fee"}</button>
                                                 </form>
                                             </section>
                                         </>
@@ -1270,7 +1327,7 @@ export default function Admin() {
                                     <div className="dx-kpi"><p className="dx-kpi-label">Smart assistant on</p><p className="dx-kpi-value">{agentShops.length}</p><p className="dx-kpi-note">of {businesses.length} shops</p></div>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Chats waiting</p><p className={"dx-kpi-value" + (waitingChats ? " attn-text" : "")}>{waitingChats}</p><p className="dx-kpi-note">handed to owners, not answered</p></div>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Plan income</p><p className="dx-kpi-value"><small>GHS</small>{money(planIncome)}</p><p className="dx-kpi-note">a month, live shops</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">last 500 orders</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">{ordersScope}</p></div>
                                 </div>
                                 <div className="dx-panel">
                                     {businesses.length === 0 ? <div className="dx-empty"><p>No shops yet.</p></div> : (
@@ -1285,10 +1342,10 @@ export default function Admin() {
                                                                 <td><div className="dx-row" style={{ flexWrap: "nowrap", gap: 10 }}><div className="dx-avatar">{shopInitial(biz.name)}</div><div style={{ minWidth: 0 }}><div className="dx-cell-main truncate">{biz.name}</div><div className="dx-cell-sub">{statusTag(biz.status || "pending")}</div></div></div></td>
                                                                 <td>{industryLabel(biz.industry)}</td>
                                                                 <td>{planOf(biz) ? <>{planOf(biz).name} <span className="dx-cell-sub num">GHS {money(planOf(biz).price_ghs)}</span></> : (biz.plan || "—")}</td>
-                                                                <td className="is-right num">{parseFloat(biz.transaction_fee_pct ?? 2)}%</td>
+                                                                <td className="is-right num">{feePct(biz)}%</td>
                                                                 <td>{engineTag(biz)}</td>
                                                                 <td className="is-right">{w ? <span className="dx-count">{w}</span> : <span className="faint num">0</span>}</td>
-                                                                <td className="is-right"><button type="button" className="dx-btn is-sm" onClick={() => { setShopError(""); setEditShop({ name: biz.name, plan: biz.plan || "starter", ai_engine: biz.ai_engine || "legacy", industry: biz.industry || "restaurant", transaction_fee_pct: biz.transaction_fee_pct ?? 2 }); }}>Change</button></td>
+                                                                <td className="is-right"><button type="button" className="dx-btn is-sm" onClick={() => { setShopError(""); setEditShop({ name: biz.name, plan: biz.plan || "starter", ai_engine: biz.ai_engine || "legacy", industry: biz.industry || "restaurant", transaction_fee_pct: feePct(biz) }); }}>Change</button></td>
                                                             </tr>
                                                         );
                                                     })}
@@ -1342,7 +1399,9 @@ export default function Admin() {
                                     <div className="dx-chat" aria-label="Preview"><div className="dx-bubble">{botOfflineMessage || <span className="faint">Offline message</span>}<small>now</small></div></div>
                                     <div className="dx-row">
                                         <button type="submit" className="dx-btn is-primary" disabled={botSwitchLoading}>{botSwitchLoading ? "Saving…" : "Save"}</button>
-                                        {botSwitchSaved && <span className="accent-text dx-row" style={{ gap: 4, fontSize: 13, fontWeight: 550 }}><Icon name="check" size={15} />Saved</span>}
+                                        {botSwitchSaved && (botSwitchSaved === "Saved"
+                                            ? <span className="accent-text dx-row" style={{ gap: 4, fontSize: 13, fontWeight: 550 }} role="status"><Icon name="check" size={15} />Saved</span>
+                                            : <span className="danger-text" style={{ fontSize: 13, fontWeight: 550 }} role="alert">{botSwitchSaved}</span>)}
                                     </div>
                                 </form>
                             </div>
