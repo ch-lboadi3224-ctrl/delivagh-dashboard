@@ -100,7 +100,7 @@ export default function Assistant({ notify }) {
                     <p className="dx-kpi-label">Your plan</p>
                     <p className="dx-plan-name">{plan ? plan.name : "No plan yet"}</p>
                     {plan && <p className="dx-plan-price num">GHS {Number(plan.price_ghs).toLocaleString()}<small>/month</small></p>}
-                    <p className="dx-cell-sub">+ {Number(biz.transaction_fee_pct ?? 2)}% on paid orders</p>
+                    <p className="dx-cell-sub">+ {Number(biz.transaction_fee_pct ?? 3)}% on paid orders</p>
                     <ul className="dx-plan-mods">
                         {Object.keys(MODULE_LABELS).map(m => {
                             const on = !!(biz.modules || plan?.modules || {})[m];

@@ -562,8 +562,8 @@ export default function Admin() {
     const shopTotals = name => byShop[name] || emptyTotals;
     const bizByName = businesses.reduce((acc, biz) => ({ ...acc, [biz.name]: biz }), {});
 
-    // Delivagh takes a fee on every paid order: the shop's transaction_fee_pct, 2% by default.
-    const feePct = biz => { const v = parseFloat(biz?.transaction_fee_pct); return Number.isFinite(v) ? v : 2; };
+    // Delivagh takes a fee on every paid order: the shop's transaction_fee_pct, 3% by default.
+    const feePct = biz => { const v = parseFloat(biz?.transaction_fee_pct); return Number.isFinite(v) ? v : 3; };
     function bizFee(name) { return shopTotals(name).paid * feePct(bizByName[name]) / 100; }
     function bizRevenue(name) { return shopTotals(name).paid; }
 
@@ -605,7 +605,7 @@ export default function Admin() {
     const paidTotal = allShopTotals.reduce((s, t) => s + t.paid, 0);
     const avgOrder = (() => { const n = allShopTotals.reduce((s, t) => s + t.withAmount, 0); return n ? allShopTotals.reduce((s, t) => s + t.amountSum, 0) / n : 0; })();
     const ordersScope = totals ? "all orders" : "last 500 orders";
-    // Plans and the 2% fee: what Delivagh earns.
+    // Plans and the 3% fee: what Delivagh earns.
     const planById = Object.fromEntries(assistant.plans.map(pl => [pl.id, pl]));
     const planOf = biz => planById[biz.plan] || null;
     const planIncome = active.reduce((sum, b) => sum + (parseFloat(planOf(b)?.price_ghs) || 0), 0);
@@ -1145,7 +1145,7 @@ export default function Admin() {
                                 </div>
                                 <div className="dx-kpis" style={{ "--cols": 3, marginBottom: 20 }}>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Paid order value</p><p className="dx-kpi-value"><small>GHS</small>{money(paidTotal)}</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Delivagh fees</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">Each shop's fee on paid orders (2% unless changed)</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Delivagh fees</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">Each shop's fee on paid orders (3% unless changed)</p></div>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Average order</p><p className="dx-kpi-value"><small>GHS</small>{money(avgOrder)}</p></div>
                                 </div>
                                 <section className="dx-panel">
@@ -1224,7 +1224,7 @@ export default function Admin() {
                                                 <div className={"dx-kpi" + (p.owed < 0 ? " is-attn" : "")}><p className="dx-kpi-label">{p.owed >= 0 ? "To pay the shop" : "Shop owes Delivagh"}</p><p className="dx-kpi-value"><small>GHS</small>{money(Math.abs(p.owed))}</p><p className="dx-kpi-note">MoMo held minus the fee</p></div>
                                             </div>
                                             <section className="dx-setting-group" style={{ paddingTop: 0, borderTop: 0 }}>
-                                                <div><h2>Fee</h2><p>What Delivagh keeps from each paid order of this shop. 2% unless you change it.</p></div>
+                                                <div><h2>Fee</h2><p>What Delivagh keeps from each paid order of this shop. 3% unless you change it.</p></div>
                                                 <form className="dx-setting-fields" onSubmit={e => { e.preventDefault(); savePaymentConfig(); }}>
                                                     <label className="dx-field" style={{ maxWidth: 220 }}><span className="dx-label">Fee on paid orders (%)</span>
                                                         <input className="dx-input num" type="number" min="0" max="20" step="0.5" value={feeInput} onChange={e => setFeeInput(e.target.value)} /></label>

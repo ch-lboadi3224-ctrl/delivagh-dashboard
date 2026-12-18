@@ -2,7 +2,7 @@
 // Prices match the `plans` table in Supabase. The fee is the default
 // businesses.transaction_fee_pct; Delivagh can change it per shop.
 
-export const FEE_PCT = 2;
+export const FEE_PCT = 3;
 
 export const PLANS = [
     { id: "starter", name: "Starter", price: 100, for: "For shops that sell and answer questions", items: ["Answers customer questions", "Orders and MoMo payments", "Hands chats to you", "Dashboard on phone or laptop"] },
