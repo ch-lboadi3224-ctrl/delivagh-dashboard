@@ -6,7 +6,6 @@ export default function Offline({ message }) {
   return (
     <SitePage>
       <main className="st-wrap st-doc" style={{ minHeight: "70vh", display: "flex", flexDirection: "column", justifyContent: "center", maxWidth: 560 }}>
-        <p className="st-eyebrow">Delivagh</p>
         <h1 className="st-h1">We'll be back soon</h1>
         <p style={{ fontSize: 17, lineHeight: 1.6 }}>
           {message || "The Delivagh website is down for a short while. Please check back later."}

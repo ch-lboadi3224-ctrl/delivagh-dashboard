@@ -3,7 +3,6 @@ import { supabase } from "./supabase";
 import { normalizeEmail } from "./authValidators";
 import { authReturnUrl } from "./plans";
 import AuthShell, { GoogleIcon } from "./ui/AuthShell";
-import Icon from "./ui/Icon";
 
 const STATUS_MESSAGES = {
     pending: { tone: "attn", text: "Your shop is still waiting for approval. You can sign in once it's approved." },
@@ -16,19 +15,6 @@ function LoginAside() {
         <>
             <h2>Your assistant kept answering while you were away.</h2>
             <p>Sign in to see new orders, the chats it handed to you, and today's sales.</p>
-            <div className="dx-auth-demo" aria-hidden="true">
-                <div className="dx-phone">
-                    <div className="who">A customer and Mama's Kitchen on WhatsApp</div>
-                    <div className="msg out">Good evening, do you have waakye today?<small>19:02</small></div>
-                    <div className="msg in">Good evening! Yes, waakye with egg and wele is GHS 35. Pickup or delivery?<small>19:02</small></div>
-                    <div className="msg out">Delivery to Dansoman, 2 packs<small>19:03</small></div>
-                    <div className="msg in">That's GHS 70 plus GHS 10 delivery. I'll send the MoMo prompt now 🙏<small>19:03</small></div>
-                </div>
-                <div className="dx-auth-flag">
-                    <span className="dx-auth-flag-icon"><Icon name="chat" size={17} /></span>
-                    <span><strong>1 chat waiting for you</strong><span>Asked for a refund on a late order</span></span>
-                </div>
-            </div>
         </>
     );
 }

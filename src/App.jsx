@@ -11,12 +11,18 @@ import { validatePassword } from "./authValidators";
 import AuthShell, { HELP_WHATSAPP } from "./ui/AuthShell";
 import "./ui/dash.css";
 import "./ui/assistant.css";
+import "./dash/pages.css";
 import Chats from "./pages/Chats";
 import Bookings from "./pages/Bookings";
 import Faqs from "./pages/Faqs";
 import Money from "./pages/Money";
 import Assistant from "./pages/Assistant";
 import { vendorApi } from "./pages/vendorApi";
+import Ticker from "./ui/Ticker";
+import DayStrip from "./dash/DayStrip";
+import HourMap from "./dash/HourMap";
+import { Flip, Marker, Toasts } from "./dash/motion";
+import { themeSweep, transition } from "./dash/transition";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "https://api.delivagh.app";
 const API = BACKEND_URL;
@@ -97,6 +103,7 @@ export default function App() {
     const [waitingChats, setWaitingChats] = useState(0);
     const [moreOpen, setMoreOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("all");
+    const [ordersView, setOrdersView] = useState(() => { try { return localStorage.getItem("delivagh_orders_view") || "board"; } catch { return "board"; } });
     const [selectedCustomer, setSelectedCustomer] = useState(null);
     const [businessName, setBusinessName] = useState("");
     const [menuItems, setMenuItems] = useState([]);
@@ -1021,11 +1028,11 @@ export default function App() {
         });
         setSelectedOrder(sel => sel?.id === id ? { ...sel, status } : sel);
         const msgs = {
-            confirmed: "Order confirmed — customer notified",
-            preparing: "Preparing order — customer notified",
-            ready: deliveryType === "delivery" ? "Order on the way — customer notified" : "Order ready for pickup — customer notified",
-            delivered: "Order delivered — customer notified",
-            rejected: "Order rejected — customer notified",
+            confirmed: "Order confirmed. Customer told on WhatsApp.",
+            preparing: "Preparing order. Customer told on WhatsApp.",
+            ready: deliveryType === "delivery" ? "Order on the way. Customer told on WhatsApp." : "Order ready for pickup. Customer told on WhatsApp.",
+            delivered: "Order delivered. Customer told on WhatsApp.",
+            rejected: "Order rejected. Customer told on WhatsApp.",
         };
         try {
             // The backend checks the order is ours, saves the status and messages the customer.
@@ -1174,7 +1181,7 @@ export default function App() {
         return () => clearInterval(t);
     }, []);
     useEffect(() => {
-        document.body.style.background = darkMode ? "#12110f" : "#f4f2ec";
+        document.body.style.background = darkMode ? "#06140e" : "#f3f7f3";
     }, [darkMode]);
 
     const theme = darkMode ? "dark" : "light";
@@ -1237,7 +1244,7 @@ export default function App() {
     }
     function renderPay(o) {
         const how = o.payment_method === "momo" ? "MoMo" : o.delivery_type === "pickup" ? "Cash on pickup" : "Cash on delivery";
-        if (o.payment_status === "paid") return <span className="dx-tag is-accent">Paid · {o.payment_method === "momo" ? "MoMo" : "Cash"}</span>;
+        if (o.payment_status === "paid") return <span className="dx-tag is-accent">{o.payment_method === "momo" ? "Paid by MoMo" : "Paid in cash"}</span>;
         if (o.payment_method === "momo") return <span className="dx-tag is-attn">MoMo not paid yet</span>;
         return <span className="dx-tag is-plain is-outline">{how}</span>;
     }
@@ -1274,13 +1281,12 @@ export default function App() {
         const urgency = mins >= 10 ? " is-late" : mins >= 5 ? " is-waiting" : "";
         const note = noteOf(o);
         return (
-            <article key={o.id} className={"dx-ticket" + urgency} onClick={() => setSelectedOrder(o)}>
+            <article key={o.id} data-flip={o.id} className={"dx-ticket" + urgency} onClick={() => setSelectedOrder(o)}>
                 <div className="dx-ticket-head">
                     <div className="dx-ticket-who">
                         <div className="dx-ticket-name truncate">{custName(o)}</div>
                         <div className="dx-ticket-meta">
                             <span className="mono">{shortId(o.id)}</span>
-                            <span aria-hidden="true">·</span>
                             <span>{o.delivery_type === "pickup" ? "Pickup" : "Delivery"}</span>
                         </div>
                     </div>
@@ -1307,6 +1313,31 @@ export default function App() {
             </article>
         );
     }
+
+    // A smaller ticket for the board: who, what, how much, and the next step.
+    function renderBoardCard(o) {
+        const mins = minutesSince(o.created_at);
+        const late = o.status === "pending" ? (mins >= 10 ? " is-late" : mins >= 5 ? " is-waiting" : "") : "";
+        return (
+            <article key={o.id} data-flip={o.id} className={"dx-bcard" + late}>
+                <button type="button" className="dx-bcard-open" onClick={() => setSelectedOrder(o)}>
+                    <span className="dx-spread"><strong className="truncate">{custName(o)}</strong><span className="dx-age">{ageText(o.created_at)}</span></span>
+                    <span className="dx-bcard-items">{itemsShort(o)}</span>
+                    {noteOf(o) && <span className="dx-note-flag">Note: {noteOf(o)}</span>}
+                    <span className="dx-spread"><span className="dx-price">GHS {money(o.total_amount)}</span>{renderPay(o)}</span>
+                </button>
+                {renderActions(o, { block: true })}
+            </article>
+        );
+    }
+    const BOARD = [
+        { id: "new", label: "New", test: o => o.status === "pending", empty: "New orders land here." },
+        { id: "making", label: "Preparing", test: o => o.status === "confirmed" || o.status === "preparing", empty: "Accept an order to start it." },
+        { id: "ready", label: "Ready or on the way", test: o => o.status === "ready", empty: "Nothing ready yet." },
+        { id: "done", label: "Delivered today", test: o => o.status === "delivered" && new Date(o.created_at).toDateString() === new Date().toDateString(), empty: "Finished orders end up here." },
+    ];
+    const orderSig = orders.map(o => o.id + o.status).join();
+    const pickOrdersView = v => { transition("page", () => setOrdersView(v)); try { localStorage.setItem("delivagh_orders_view", v); } catch { /* not saved, fine */ } };
 
     const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
     const todayRevenue = todayOrders.filter(o => o.payment_status === "paid").reduce((s, o) => s + (parseFloat(o.total_amount) || 0), 0);
@@ -1361,20 +1392,24 @@ export default function App() {
         { id: "pending", label: "Orders", icon: "orders", badge: stats.pending },
         { id: "chats", label: "Chats", icon: "chat", badge: waitingChats },
         { id: "bookings", label: "Bookings", icon: "calendar" },
-        { id: "menu", label: "Menu", icon: "menu" },
-        { id: "customers", label: "Customers", icon: "customers" },
-        { id: "money", label: "Money", icon: "wallet" },
-        { id: "faqs", label: "FAQs", icon: "help" },
-        { id: "insights", label: "Insights", icon: "insights" },
-        { id: "assistant", label: "AI assistant", icon: "sparkle" },
-        { id: "settings", label: "Settings", icon: "settings" },
+        { id: "menu", group: "shop", label: "Menu", icon: "menu" },
+        { id: "customers", group: "shop", label: "Customers", icon: "customers" },
+        { id: "faqs", group: "shop", label: "FAQs", icon: "help" },
+        { id: "money", group: "money", label: "Money", icon: "wallet" },
+        { id: "insights", group: "money", label: "Insights", icon: "insights" },
+        { id: "assistant", group: "setup", label: "AI assistant", icon: "sparkle" },
+        { id: "settings", group: "setup", label: "Settings", icon: "settings" },
     ];
     // Phones get four tabs plus More; the rest open in a sheet.
     const PHONE_TABS = ["overview", "pending", "chats", "menu"];
     const phoneTabs = navItems.filter(i => PHONE_TABS.includes(i.id));
     const moreItems = navItems.filter(i => !PHONE_TABS.includes(i.id));
     const moreActive = moreItems.some(i => i.id === activePage);
-    const goTo = id => { setActivePage(id); setMoreOpen(false); if (id === "pending") setActiveTab("all"); window.scrollTo({ top: 0 }); };
+    const goTo = id => {
+        const go = () => { setActivePage(id); setMoreOpen(false); if (id === "pending") setActiveTab("all"); };
+        if (id === activePage) go(); else transition("page", () => { go(); window.scrollTo({ top: 0 }); });
+    };
+    const closeSheet = change => transition("sheet", change);
 
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -1536,10 +1571,11 @@ export default function App() {
 
     return (
         <div className="dx" data-theme={theme}>
+            <Toasts items={notifications} />
             {/* NEW ORDER TOAST */}
             {newOrderAlert && (
                 <div className="dx-toast" role="status">
-                    <span className="dx-led" />
+                    <span className="dx-toast-cloth" aria-hidden="true" />
                     <div><strong>New order</strong><span>A customer just ordered on WhatsApp</span></div>
                     <button type="button" className="dx-btn is-sm" onClick={() => { setNewOrderAlert(false); goTo("overview"); }}>View</button>
                 </div>
@@ -1551,14 +1587,14 @@ export default function App() {
                 const callDisplay = o.contact_phone ? formatCallDisplay(o) : null;
                 const note = noteOf(o);
                 return (
-                    <div className="dx-overlay" onClick={() => setSelectedOrder(null)}>
+                    <div className="dx-overlay is-side" onClick={() => closeSheet(() => setSelectedOrder(null))}>
                         <div className="dx-sheet" role="dialog" aria-modal="true" aria-label="Order details" onClick={e => e.stopPropagation()}>
                             <div className="dx-sheet-head">
                                 <div>
-                                    <p className="dx-crumb" style={{ margin: 0 }}><span className="mono">{shortId(o.id)}</span> · {new Date(o.created_at).toLocaleString("en-GH", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
+                                    <p className="dx-crumb" style={{ margin: 0 }}><span className="mono">{shortId(o.id)}</span>, {new Date(o.created_at).toLocaleString("en-GH", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
                                     <h2 className="dx-title-sm" style={{ marginTop: 4 }}>{custName(o)}</h2>
                                 </div>
-                                <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => setSelectedOrder(null)}><Icon name="close" /></button>
+                                <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => closeSheet(() => setSelectedOrder(null))}><Icon name="close" /></button>
                             </div>
                             <div className="dx-sheet-body">
                                 <div className="dx-spread" style={{ alignItems: "flex-start" }}>
@@ -1572,7 +1608,7 @@ export default function App() {
                                         )}
                                     </div>
                                 </div>
-                                <div className="dx-panel" style={{ background: "var(--surface-2)", border: 0 }}>
+                                <div className="dx-receipt">
                                     <ul className="dx-ticket-items" style={{ padding: "14px 16px" }}>
                                         {parseItems(o.items).map((it, i) => (
                                             <li key={i}><span className="dx-qty">{it.qty ? it.qty + "×" : ""}</span><span>{it.name}</span><span className="num muted">{it.price ? money(it.price) : ""}</span></li>
@@ -1616,14 +1652,14 @@ export default function App() {
                     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
                 const first = customerOrders[customerOrders.length - 1];
                 return (
-                    <div className="dx-overlay" onClick={() => setSelectedCustomer(null)}>
+                    <div className="dx-overlay is-side" onClick={() => closeSheet(() => setSelectedCustomer(null))}>
                         <div className="dx-sheet" role="dialog" aria-modal="true" aria-label="Customer details" onClick={e => e.stopPropagation()}>
                             <div className="dx-sheet-head">
                                 <div>
                                     <p className="dx-crumb num" style={{ margin: 0 }}>{showPhone(selectedCustomer.phone)}</p>
                                     <h2 className="dx-title-sm" style={{ marginTop: 4 }}>{selectedCustomer.name || "Customer"}</h2>
                                 </div>
-                                <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => setSelectedCustomer(null)}><Icon name="close" /></button>
+                                <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => closeSheet(() => setSelectedCustomer(null))}><Icon name="close" /></button>
                             </div>
                             <div className="dx-sheet-body">
                                 <div className="dx-kpis" style={{ "--cols": 3 }}>
@@ -1641,7 +1677,7 @@ export default function App() {
                                             <button type="button" key={o.id} className="dx-list-row" onClick={() => { setSelectedCustomer(null); setSelectedOrder(o); }}>
                                                 <div style={{ minWidth: 0, flex: 1 }}>
                                                     <div className="truncate" style={{ fontWeight: 550 }}>{itemsShort(o)}</div>
-                                                    <div className="dx-cell-sub">{new Date(o.created_at).toLocaleDateString("en-GH", { day: "numeric", month: "short" })} · {statusLabel(o)}</div>
+                                                    <div className="dx-cell-sub">{new Date(o.created_at).toLocaleDateString("en-GH", { day: "numeric", month: "short" })}, {statusLabel(o).toLowerCase()}</div>
                                                 </div>
                                                 <span className="dx-price">GHS {money(o.total_amount)}</span>
                                             </button>
@@ -1761,7 +1797,7 @@ export default function App() {
                                     onClick={() => menuFileInputRef.current?.click()}>
                                     <Icon name="upload" size={22} />
                                     <p style={{ margin: "8px 0 2px", fontWeight: 600 }}>Drop a photo or PDF here</p>
-                                    <p className="dx-hint">or tap to choose · JPG, PNG, WEBP or PDF · up to 10 MB</p>
+                                    <p className="dx-hint">or tap to choose. JPG, PNG, WEBP or PDF, up to 10 MB</p>
                                 </div>
                             ) : (
                                 <div className="dx-row" style={{ alignItems: "flex-start", gap: 14 }}>
@@ -1819,7 +1855,7 @@ export default function App() {
                 {/* SIDEBAR (desktop) */}
                 <aside className="dx-side" aria-label="Main navigation">
                     <div className="dx-brand">
-                        {sidebarCollapsed ? <div className="dx-wordmark">D<i>.</i></div> : <Brand sub="Vendor" />}
+                        {sidebarCollapsed ? <div className="dx-wordmark">D<i>.</i></div> : <Brand />}
                         {!sidebarCollapsed && (
                             <button type="button" className="dx-icon-btn" aria-label="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}><Icon name="sidebar" size={17} /></button>
                         )}
@@ -1828,12 +1864,13 @@ export default function App() {
                         <button type="button" className="dx-icon-btn" style={{ margin: "0 auto 10px" }} aria-label="Expand sidebar" onClick={() => setSidebarCollapsed(false)}><Icon name="sidebar" size={17} /></button>
                     )}
                     <nav className="dx-nav">
-                        {navItems.map(item => (
-                            <button key={item.id} type="button" className="dx-nav-item" aria-current={activePage === item.id ? "page" : undefined}
+                        <Marker className="dx-nav-marker" watch={activePage + sidebarCollapsed + orders.length} />
+                        {navItems.map((item, i) => (
+                            <button key={item.id} type="button" className={"dx-nav-item" + (i > 0 && item.group !== navItems[i - 1].group ? " is-first" : "")} aria-current={activePage === item.id ? "page" : undefined}
                                 title={sidebarCollapsed ? item.label : undefined} onClick={() => goTo(item.id)}>
                                 <Icon name={item.icon} />
                                 <span>{item.label}</span>
-                                {item.badge > 0 && !sidebarCollapsed && <span className="dx-count">{item.badge}</span>}
+                                {item.badge > 0 && <span className="dx-count" key={item.badge}>{item.badge}</span>}
                             </button>
                         ))}
                     </nav>
@@ -1892,7 +1929,7 @@ export default function App() {
                                     </div>
                                 )}
                             </div>
-                            <button type="button" className="dx-icon-btn" aria-label={darkMode ? "Use light theme" : "Use dark theme"} onClick={toggleDark}>
+                            <button type="button" className="dx-icon-btn" aria-label={darkMode ? "Use light theme" : "Use dark theme"} onClick={e => themeSweep(e, toggleDark)}>
                                 <Icon name={darkMode ? "sun" : "moon"} />
                             </button>
                         </div>
@@ -1902,7 +1939,7 @@ export default function App() {
 
                         {/* TODAY */}
                         {activePage === "overview" && (
-                            <div className="dx-stack" style={{ gap: 28 }}>
+                            <Flip sig={orderSig} className="dx-stack" style={{ gap: 28 }}>
                                 <div className="dx-page-head" style={{ marginBottom: 0 }}>
                                     <div>
                                         <p className="dx-crumb" style={{ margin: 0 }}>{todayLong}</p>
@@ -1918,21 +1955,23 @@ export default function App() {
                                     </div>
                                 </div>
 
-                                <div className="dx-kpis">
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Orders today</p><p className="dx-kpi-value">{todayOrders.length}</p>
-                                        <p className="dx-kpi-note">{todayOrders.filter(o => o.delivery_type === "pickup").length} pickup · {todayOrders.filter(o => o.delivery_type === "delivery").length} delivery</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Paid today</p><p className="dx-kpi-value"><small>GHS</small>{money(todayRevenue)}</p>
-                                        <p className="dx-kpi-note">GHS {money(stats.revenue)} all time</p></div>
-                                    <div className={"dx-kpi" + (stats.unpaidRevenue > 0 ? " is-attn" : "")}><p className="dx-kpi-label">Not paid yet</p><p className="dx-kpi-value"><small>GHS</small>{money(stats.unpaidRevenue)}</p>
-                                        <p className="dx-kpi-note">Accepted orders awaiting payment</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Delivered today</p><p className="dx-kpi-value">{todayOrders.filter(o => o.status === "delivered").length}</p>
-                                        <p className="dx-kpi-note">{activeOrders.length} in progress now</p></div>
-                                </div>
+                                <section className="dx-day-panel" aria-label="Today so far">
+                                    <div className="dx-day-top">
+                                        <div className="dx-day-big"><p>Paid today</p><p className="num"><small>GHS</small><Ticker value={todayRevenue} /></p></div>
+                                        <dl>
+                                            <div><dt>Orders</dt><dd className="num"><Ticker value={todayOrders.length} decimals={0} /></dd></div>
+                                            <div><dt>Delivered</dt><dd className="num"><Ticker value={todayOrders.filter(o => o.status === "delivered").length} decimals={0} /></dd></div>
+                                            <div><dt>Not paid yet</dt><dd className="num"><small>GHS</small><Ticker value={stats.unpaidRevenue} /></dd></div>
+                                        </dl>
+                                    </div>
+                                    {loading ? <div className="day-loading" /> : <DayStrip orders={todayOrders} openHour={parseInt(settings.open_time, 10) || 8} closeHour={parseInt(settings.close_time, 10) || 22}
+                                        nameOf={custName} labelOf={statusLabel} money={money} onOpen={setSelectedOrder} />}
+                                </section>
 
                                 <section aria-labelledby="waiting-h">
                                     <div className="dx-spread" style={{ marginBottom: 12 }}>
                                         <h2 id="waiting-h" className="dx-title-sm">Waiting for you {waitingOrders.length > 0 && <span className="dx-count" style={{ verticalAlign: "4px", marginLeft: 6 }}>{waitingOrders.length}</span>}</h2>
-                                        {waitingOrders.length > 0 && <span className="dx-hint dx-hide-phone">Oldest first · amber after 5 min, red after 10</span>}
+                                        {waitingOrders.length > 0 && <span className="dx-hint dx-hide-phone">Oldest first. Amber after 5 minutes, red after 10.</span>}
                                     </div>
                                     {loading ? (
                                         <div className="dx-tickets">{[0, 1].map(i => <div key={i} className="dx-skel" style={{ height: 210, borderRadius: 12 }} />)}</div>
@@ -1957,12 +1996,12 @@ export default function App() {
                                         ) : (
                                             <div className="dx-list">
                                                 {activeOrders.map(o => (
-                                                    <div key={o.id} className="dx-list-row" role="button" tabIndex={0} style={{ cursor: "pointer" }}
+                                                    <div key={o.id} data-flip={o.id} className="dx-list-row" role="button" tabIndex={0} style={{ cursor: "pointer" }}
                                                         onClick={() => setSelectedOrder(o)} onKeyDown={e => { if (e.key === "Enter") setSelectedOrder(o); }}>
                                                         <div style={{ minWidth: 0, flex: 1 }}>
                                                             <div className="dx-row" style={{ gap: 6, flexWrap: "nowrap" }}>
                                                                 <span className="truncate" style={{ fontWeight: 600 }}>{custName(o)}</span>
-                                                                {noteOf(o) && <span className="dx-note-flag" title={noteOf(o)}>· note</span>}
+                                                                {noteOf(o) && <span className="dx-note-flag" title={noteOf(o)}>has a note</span>}
                                                             </div>
                                                             <div className="dx-items-line truncate">{itemsShort(o)}</div>
                                                         </div>
@@ -2037,7 +2076,7 @@ export default function App() {
                                         </section>
                                     </div>
                                 </div>
-                            </div>
+                            </Flip>
                         )}
 
                         {/* ORDERS */}
@@ -2046,9 +2085,26 @@ export default function App() {
                                 <div className="dx-page-head">
                                     <div>
                                         <h1 className="dx-title">Orders</h1>
-                                        <p className="dx-sub">Every order customers placed with your bot.</p>
+                                        <p className="dx-sub">Every order customers placed with your assistant.</p>
+                                    </div>
+                                    <div className="dx-seg dx-hide-phone" role="group" aria-label="How to show orders">
+                                        {[["board", "Board"], ["list", "List"]].map(([id, label]) => <button key={id} type="button" aria-pressed={ordersView === id} onClick={() => ordersView !== id && pickOrdersView(id)}>{label}</button>)}
                                     </div>
                                 </div>
+                                {ordersView === "board" && (
+                                    <Flip sig={orderSig} className="dx-board dx-hide-phone">
+                                        {BOARD.map(col => {
+                                            const list = orders.filter(col.test).sort((a, b) => (col.id === "done" ? -1 : 1) * (new Date(a.created_at) - new Date(b.created_at)));
+                                            return (
+                                                <section key={col.id} className={"dx-bcol is-" + col.id} aria-label={col.label}>
+                                                    <h2>{col.label}<span className="num" key={list.length}>{list.length}</span></h2>
+                                                    {loading ? <div className="dx-skel" style={{ height: 130 }} /> : list.length === 0 ? <p className="dx-bcol-empty">{col.empty}</p> : list.map(renderBoardCard)}
+                                                </section>
+                                            );
+                                        })}
+                                    </Flip>
+                                )}
+                                <div className={ordersView === "board" ? "dx-show-phone" : ""}>
                                 <div className="dx-seg" role="group" aria-label="Filter orders" style={{ marginBottom: 14 }}>
                                     {[
                                         { id: "all", label: "All" },
@@ -2108,7 +2164,7 @@ export default function App() {
                                                         <div className="dx-spread" style={{ alignItems: "flex-start" }}>
                                                             <div style={{ minWidth: 0 }}>
                                                                 <div style={{ fontWeight: 600 }} className="truncate">{custName(o)}</div>
-                                                                <div className="dx-cell-sub"><span className="mono">{shortId(o.id)}</span> · {agoText(o.created_at)} · {o.delivery_type === "pickup" ? "Pickup" : "Delivery"}</div>
+                                                                <div className="dx-cell-sub">{agoText(o.created_at)}, {o.delivery_type === "pickup" ? "pickup" : "delivery"}</div>
                                                             </div>
                                                             <span className="dx-price">GHS {money(o.total_amount)}</span>
                                                         </div>
@@ -2120,6 +2176,7 @@ export default function App() {
                                             </div>
                                         </>
                                     )}
+                                </div>
                                 </div>
                             </div>
                         )}
@@ -2166,7 +2223,7 @@ export default function App() {
                                                         <div className="dx-avatar">{(c.name || "?").charAt(0).toUpperCase()}</div>
                                                         <div style={{ minWidth: 0, flex: 1 }}>
                                                             <div style={{ fontWeight: 600 }} className="truncate">{c.name || showPhone(c.phone)}</div>
-                                                            <div className="dx-cell-sub">{c.orders} {c.orders === 1 ? "order" : "orders"} · last {agoText(c.lastOrderAt)}</div>
+                                                            <div className="dx-cell-sub">{c.orders} {c.orders === 1 ? "order" : "orders"}, last {agoText(c.lastOrderAt)}</div>
                                                         </div>
                                                         <span className="dx-price">GHS {money(c.revenue)}</span>
                                                     </button>
@@ -2260,10 +2317,14 @@ export default function App() {
                                     </div>
                                 </div>
                                 <div className="dx-kpis" style={{ "--cols": 3, marginBottom: 20 }}>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Customers</p><p className="dx-kpi-value">{insights.totalCustomers}</p><p className="dx-kpi-note">Unique WhatsApp numbers</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Average order</p><p className="dx-kpi-value"><small>GHS</small>{money(insights.avgOrderValue)}</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Delivered</p><p className="dx-kpi-value">{Math.round((stats.delivered / (stats.total || 1)) * 100)}<small style={{ marginLeft: 2 }}>%</small></p><p className="dx-kpi-note">{stats.delivered} of {stats.total} orders</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Customers</p><p className="dx-kpi-value"><Ticker value={insights.totalCustomers} decimals={0} /></p><p className="dx-kpi-note">Unique WhatsApp numbers</p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Average order</p><p className="dx-kpi-value"><small>GHS</small><Ticker value={insights.avgOrderValue} /></p></div>
+                                    <div className="dx-kpi"><p className="dx-kpi-label">Delivered</p><p className="dx-kpi-value"><Ticker value={Math.round((stats.delivered / (stats.total || 1)) * 100)} decimals={0} /><small style={{ marginLeft: 2 }}>%</small></p><p className="dx-kpi-note">{stats.delivered} of {stats.total} orders</p></div>
                                 </div>
+                                <section className="dx-panel" style={{ marginBottom: 20 }}>
+                                    <div className="dx-panel-head"><h2 className="dx-panel-title">When customers order</h2><span className="dx-hint">Your last {orders.length} orders</span></div>
+                                    <div className="dx-panel-body"><HourMap orders={orders} /></div>
+                                </section>
                                 <div className="dx-grid-2">
                                     <section className="dx-panel">
                                         <div className="dx-panel-head"><h2 className="dx-panel-title">Best sellers</h2><span className="dx-hint">Portions ordered</span></div>
@@ -2491,6 +2552,7 @@ export default function App() {
 
             {/* BOTTOM TABS (phones) */}
             <nav className="dx-tabs-bar" style={{ "--tabs": phoneTabs.length + 1 }} aria-label="Main navigation">
+                <Marker axis="x" className="dx-tab-marker" watch={activePage} />
                 {phoneTabs.map(item => (
                     <button key={item.id} type="button" className="dx-tab" aria-current={activePage === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>
                         <Icon name={item.icon} size={21} />
@@ -2504,11 +2566,11 @@ export default function App() {
                 </button>
             </nav>
             {moreOpen && (
-                <div className="dx-overlay" onClick={e => { if (e.target === e.currentTarget) setMoreOpen(false); }}>
+                <div className="dx-overlay" onClick={e => { if (e.target === e.currentTarget) closeSheet(() => setMoreOpen(false)); }}>
                     <div className="dx-sheet" role="dialog" aria-modal="true" aria-label="More pages">
                         <div className="dx-sheet-head">
                             <h2 className="dx-title-sm" style={{ margin: 0 }}>More</h2>
-                            <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => setMoreOpen(false)}><Icon name="close" /></button>
+                            <button type="button" className="dx-icon-btn" aria-label="Close" onClick={() => closeSheet(() => setMoreOpen(false))}><Icon name="close" /></button>
                         </div>
                         <div className="dx-sheet-body" style={{ paddingTop: 4 }}>
                             <ul className="dx-more-list">

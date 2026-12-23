@@ -46,13 +46,13 @@ export function SiteFooter() {
     return (
         <footer className="st-foot">
             <div className="st-wrap">
-                <span className="dx-wordmark">Delivagh<i>.</i></span>
                 <p>Delivagh is a product of Awochad Ventures<br />Dansoman, Accra, Ghana</p>
                 <nav aria-label="Legal">
                     <a href="/privacy">Privacy</a>
                     <a href="/terms">Terms</a>
                     <a href="mailto:hello@delivagh.app">Contact</a>
                 </nav>
+                <div className="st-foot-mark" aria-hidden="true">Delivagh<i /></div>
             </div>
         </footer>
     );
@@ -60,7 +60,7 @@ export function SiteFooter() {
 
 export function SitePage({ children }) {
     useEffect(() => {
-        document.body.style.background = "#f4f2ec";
+        document.body.style.background = "#f3f7f3";
         return () => { document.body.style.background = ""; };
     }, []);
     return <div className="dx st" data-theme="light">{children}</div>;

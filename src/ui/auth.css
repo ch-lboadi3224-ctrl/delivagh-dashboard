@@ -1,4 +1,4 @@
-/* Sign in, sign up and "add your shop". Same paper, ink and green as the homepage. */
+/* Sign in, sign up and "add your shop". The cloth from the homepage hangs at the side. */
 
 .dx-auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 0.85fr); min-height: 100dvh; background: var(--bg); }
 .dx-auth-main { display: flex; flex-direction: column; min-height: 100dvh; min-width: 0; }
@@ -13,7 +13,7 @@
 .dx-auth-form.is-wide > div { max-width: 460px; }
 
 .dx-auth-head { margin-bottom: 4px; }
-.dx-auth-head .dx-title { font-size: clamp(28px, 3.2vw, 34px); letter-spacing: -0.035em; }
+.dx-auth-head .dx-title { font-size: clamp(31px, 3.4vw, 44px); line-height: 1; letter-spacing: -0.045em; }
 .dx-auth-head .dx-sub { font-size: 15px; line-height: 1.5; margin-top: 8px; }
 
 .dx-auth-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding: 18px 20px 24px; }
@@ -26,7 +26,7 @@
 /* Section label inside a long form ("Your plan", "Your shop", "Your login") */
 .dx-auth-group { display: flex; flex-direction: column; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .dx-auth-group + .dx-auth-group { padding-top: 18px; border-top: 1px solid var(--line); }
-.dx-auth-legend { padding: 0; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
+.dx-auth-legend { padding: 0; font-size: 17px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); margin-bottom: 4px; }
 
 /* Plan picker: three radio cards */
 .dx-planpick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -34,7 +34,7 @@
 .dx-planpick input { position: absolute; opacity: 0; pointer-events: none; }
 .dx-planpick-card {
     display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 10px 12px 11px;
-    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius);
     transition: border-color 140ms, background-color 140ms, box-shadow 140ms;
 }
 .dx-planpick-card strong { font-size: 14px; font-weight: 700; color: var(--ink); }
@@ -53,51 +53,35 @@
 
 /* Done states: "check your email", "we're checking your shop" */
 .dx-auth-done { display: flex; flex-direction: column; gap: 18px; }
-.dx-auth-done-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.dx-auth-done-icon { width: 48px; height: 52px; border-radius: var(--radius); display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .dx-auth-done-icon.is-attn { background: var(--attn-soft); color: var(--attn); }
 .dx-auth-next { list-style: none; margin: 0; padding: 0; counter-reset: n; display: flex; flex-direction: column; border-top: 1px solid var(--ink); }
 .dx-auth-next li { counter-increment: n; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 2px 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.dx-auth-next li::before { content: counter(n, decimal-leading-zero); grid-row: span 2; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); padding-top: 2px; }
+.dx-auth-next li::before { content: counter(n); grid-row: span 2; width: 22px; height: 22px; border-radius: 3px; display: grid; place-items: center; background: var(--surface-2); font-size: 13px; font-weight: 700; }
 .dx-auth-next strong { font-size: 14.5px; font-weight: 600; }
 .dx-auth-next span { font-size: 13.5px; color: var(--ink-2); }
+.dx-auth-next li.is-done::before { background: var(--accent); color: #fff; }
 .dx-auth-next li.is-done strong { color: var(--accent); }
 
-/* Side panel (desktop): warm tint, the same example chats as the homepage */
-.dx-auth-side {
-    position: sticky; top: 0; align-self: start; height: 100dvh; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: center; gap: 26px;
-    padding: 48px clamp(32px, 5vw, 72px);
-    background: var(--surface-2); border-left: 1px solid var(--line);
-}
-.dx-auth-side h2 { font-family: var(--font-display); font-weight: 750; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.08; letter-spacing: -0.035em; margin: 0; max-width: 15ch; text-wrap: balance; color: var(--ink); }
-.dx-auth-side > p { margin: -10px 0 0; color: var(--ink-2); max-width: 40ch; font-size: 15px; line-height: 1.55; }
-.dx-auth-side .dx-phone { box-shadow: var(--shadow-pop); }
-.dx-auth-side .dx-phone .msg { animation: dx-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.dx-auth-side .dx-phone .msg:nth-child(3) { animation-delay: 120ms; }
-.dx-auth-side .dx-phone .msg:nth-child(4) { animation-delay: 240ms; }
-.dx-auth-side .dx-phone .msg:nth-child(5) { animation-delay: 360ms; }
-.dx-auth-demo { position: relative; width: min(360px, 100%); }
-.dx-auth-flag {
-    position: absolute; right: -24px; bottom: -22px; display: flex; gap: 10px; align-items: center; max-width: 270px; padding: 11px 13px;
-    background: var(--surface); border: 1px solid var(--attn-line); border-radius: var(--radius); box-shadow: var(--shadow-pop);
-    animation: dx-pop 500ms 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.dx-auth-flag strong { display: block; font-size: 13.5px; }
-.dx-auth-flag span:not(.dx-auth-flag-icon) { font-size: 12.5px; color: var(--ink-2); }
-.dx-auth-flag-icon { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--attn-soft); color: var(--attn); }
-
-/* Plan summary in the side panel while signing up */
-.dx-auth-plan { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: var(--shadow); max-width: 380px; }
+/* Side panel (desktop): the live cloth, with a white label sewn on */
+.dx-auth-side { position: sticky; top: 0; align-self: start; height: 100dvh; overflow: hidden; display: grid; align-items: end; padding: 40px; background: var(--forest); }
+.dx-auth-side .cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dx-auth-label { position: relative; max-width: 440px; padding: 28px 30px 30px; background: var(--surface); border-radius: 3px; box-shadow: 0 30px 60px -20px rgba(3, 20, 12, 0.6); animation: dx-sew 700ms 350ms var(--ease-out) both; }
+.dx-auth-label::before { content: ""; position: absolute; inset: 7px; border: 2px dashed var(--line-strong); border-radius: 2px; pointer-events: none; }
+@keyframes dx-sew { from { opacity: 0; transform: translateY(40px) rotate(-2deg); } }
+.dx-auth-label h2 { font-weight: 800; font-stretch: 112%; font-size: clamp(25px, 2.3vw, 34px); line-height: 1.04; letter-spacing: -0.04em; margin: 0; text-wrap: balance; }
+.dx-auth-label > p { margin: 12px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.dx-auth-plan { margin-top: 18px; padding-top: 18px; border-top: 2px dashed var(--line-strong); }
 .dx-auth-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dx-auth-plan h3 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-.dx-auth-plan .dx-amount { font-family: var(--font-display); font-weight: 800; font-size: 34px; letter-spacing: -0.03em; margin: 10px 0 0; }
-.dx-auth-plan .dx-amount small { font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
-.dx-auth-plan-fee { margin: 2px 0 14px; font-size: 13.5px; color: var(--ink-2); }
-.dx-auth-plan ul { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; font-size: 14px; }
+.dx-auth-plan h3 { margin: 0; font-size: 18px; font-weight: 750; }
+.dx-auth-plan .dx-amount { font-weight: 800; font-stretch: 112%; font-size: 36px; letter-spacing: -0.04em; margin: 6px 0 0; }
+.dx-auth-plan .dx-amount small { font-size: 14px; font-weight: 600; font-stretch: 100%; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
+.dx-auth-plan-fee { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-2); }
+.dx-auth-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; }
 .dx-auth-plan li { display: flex; gap: 8px; align-items: flex-start; }
 .dx-auth-plan li svg { flex: none; color: var(--accent); margin-top: 1px; }
 
-@media (max-width: 1080px) { .dx-auth { grid-template-columns: minmax(0, 1fr) minmax(360px, 0.8fr); } .dx-auth-flag { right: -8px; } }
+@media (max-width: 1080px) { .dx-auth { grid-template-columns: minmax(0, 1fr) minmax(360px, 0.8fr); } }
 @media (max-width: 960px) {
     .dx-auth { grid-template-columns: minmax(0, 1fr); }
     .dx-auth-side { display: none; }
@@ -111,5 +95,5 @@
     .dx-planpick-card strong { font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .dx-auth-form > div, .dx-auth-side .dx-phone .msg, .dx-auth-flag { animation: none; }
+    .dx-auth-form > div, .dx-auth-label { animation: none; }
 }

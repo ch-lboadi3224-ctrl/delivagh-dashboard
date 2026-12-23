@@ -73,11 +73,11 @@ export default function CompleteVendorProfile({ user, onRegistered }) {
                 </div>
                 {error && <p className="dx-msg is-error" role="alert">{error}</p>}
                 <fieldset className="dx-auth-group">
-                    <legend className="dx-auth-legend">1 · Your plan</legend>
+                    <legend className="dx-auth-legend">Your plan</legend>
                     <PlanPicker value={plan} onChange={setPlan} />
                 </fieldset>
                 <fieldset className="dx-auth-group">
-                    <legend className="dx-auth-legend">2 · Your shop</legend>
+                    <legend className="dx-auth-legend">Your shop</legend>
                     <ShopTypeSelect value={industry} onChange={v => { setIndustry(v); clr("industry"); }} error={fieldErrors.industry} />
                     <Field id="shop-name" label="Shop name" error={fieldErrors.businessName}>
                         <input id="shop-name" className={`dx-input${fieldErrors.businessName ? " is-invalid" : ""}`} value={businessName} onChange={e => { setBusinessName(e.target.value); clr("businessName"); }} placeholder="e.g. Auntie Esi's Kitchen" autoComplete="organization" aria-invalid={!!fieldErrors.businessName} />

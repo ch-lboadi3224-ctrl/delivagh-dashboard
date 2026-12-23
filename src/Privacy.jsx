@@ -7,7 +7,6 @@ export default function Privacy() {
       <SiteNav back />
       <main className="st-wrap st-doc">
         <div className="st-doc-head">
-          <p className="st-eyebrow">Legal</p>
           <h1 className="st-h1">Privacy Policy</h1>
           <p className="st-doc-meta">
             <span><strong>Effective date:</strong> 21 May 2026</span>

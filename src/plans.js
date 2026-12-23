@@ -12,6 +12,9 @@ export const PLANS = [
 
 export const DEFAULT_PLAN = "business";
 
+// A shop name typed on the homepage, so sign-up starts with it filled in.
+export const SHOP_NAME_KEY = "delivagh_shop_name";
+
 // Ids match the businesses_industry_chk constraint and services/agent/industries.js.
 export const SHOP_TYPES = [
     { id: "restaurant", label: "Chop bar or restaurant" },

@@ -94,7 +94,7 @@ export default function Chats({ notify, onWaitingChange }) {
                         <div className="dx-seg" role="radiogroup" aria-label="Filter chats">
                             {FILTERS.map(f => (
                                 <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} onClick={() => setFilter(f.id)}>
-                                    {f.label}{f.id === "human" && waiting > 0 ? ` · ${waiting}` : ""}
+                                    {f.label}{f.id === "human" && waiting > 0 ? ` (${waiting})` : ""}
                                 </button>
                             ))}
                         </div>
@@ -139,7 +139,7 @@ export default function Chats({ notify, onWaitingChange }) {
                                 <button type="button" className="dx-icon-btn dx-show-phone" aria-label="Back to chats" onClick={() => setOpenId(null)}><Icon name="chevronLeft" /></button>
                                 <div style={{ minWidth: 0, flex: 1 }}>
                                     <div className="dx-inbox-name truncate">{chat.customer_name || localPhone(chat.customer_phone)}</div>
-                                    <div className="dx-cell-sub num">{localPhone(chat.customer_phone)} · {chat.status === "human" ? "You are answering" : "Assistant is answering"}</div>
+                                    <div className="dx-cell-sub num">{localPhone(chat.customer_phone)}, {chat.status === "human" ? "you are answering" : "assistant is answering"}</div>
                                 </div>
                                 {chat.status === "human"
                                     ? <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/handback")}><Icon name="bot" size={16} />Hand back to assistant</button>
@@ -150,7 +150,7 @@ export default function Chats({ notify, onWaitingChange }) {
                             )}
                             <ol className="dx-thread-body">
                                 {thread.messages.map(m => m.sender === "system" ? (
-                                    <li key={m.id} className="dx-thread-sys">{m.body} · {ago(m.created_at)}</li>
+                                    <li key={m.id} className="dx-thread-sys">{m.body}, {ago(m.created_at)}</li>
                                 ) : (
                                     <li key={m.id} className={"dx-bubble-row is-" + m.sender}>
                                         <div className="dx-msg-bubble">

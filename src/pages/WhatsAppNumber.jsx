@@ -150,7 +150,7 @@ export default function WhatsAppNumber({ businessName, notify }) {
                             <span className="dx-wa-icon" aria-hidden="true"><Icon name="chat" size={20} /></span>
                             <div>
                                 <p className="dx-wa-big num">{acct.display_phone_number || "Your number"}</p>
-                                <p className="dx-cell-sub">{acct.verified_name ? acct.verified_name + " · " : ""}customers message this number</p>
+                                <p className="dx-cell-sub">{acct.verified_name ? acct.verified_name + ", " : ""}customers message this number</p>
                             </div>
                         </div>
                         <ul className="dx-wa-points">

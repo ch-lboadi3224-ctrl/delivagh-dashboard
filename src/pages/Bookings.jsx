@@ -61,7 +61,7 @@ export default function Bookings({ notify }) {
                 <div className="dx-kpi"><p className="dx-kpi-label">Next 14 days</p><p className="dx-kpi-value">{active.length}</p></div>
                 <div className="dx-kpi"><p className="dx-kpi-label">Next up</p>
                     <p className="dx-kpi-value" style={{ fontSize: 20 }}>{nextUp ? timeOf(nextUp.starts_at) : "–"}</p>
-                    <p className="dx-kpi-note truncate">{nextUp ? `${nextUp.customer_name || localPhone(nextUp.customer_phone)} · ${new Date(nextUp.starts_at).toLocaleDateString("en-GH", { weekday: "short", day: "numeric", timeZone: "UTC" })}` : "Nothing booked"}</p></div>
+                    <p className="dx-kpi-note truncate">{nextUp ? `${nextUp.customer_name || localPhone(nextUp.customer_phone)}, ${new Date(nextUp.starts_at).toLocaleDateString("en-GH", { weekday: "short", day: "numeric", timeZone: "UTC" })}` : "Nothing booked"}</p></div>
             </div>
 
             <div className="dx-days" role="tablist" aria-label="Pick a day">
@@ -94,7 +94,7 @@ export default function Bookings({ notify }) {
                                 <div className="dx-agenda-time num">{timeOf(b.starts_at)}<small>{b.duration_minutes} min</small></div>
                                 <div style={{ minWidth: 0, flex: 1 }}>
                                     <div className="dx-cell-main">{b.service_name}</div>
-                                    <div className="dx-cell-sub">{b.customer_name || "Customer"} · <span className="num">{localPhone(b.customer_phone)}</span>{b.notes ? " · " + b.notes : ""}</div>
+                                    <div className="dx-cell-sub">{b.customer_name || "Customer"}, <span className="num">{localPhone(b.customer_phone)}</span>{b.notes ? ", " + b.notes : ""}</div>
                                 </div>
                                 <span className={"dx-tag " + (STATUS[b.status]?.tag || "")}>{STATUS[b.status]?.label || b.status}</span>
                                 {b.status === "booked" && (

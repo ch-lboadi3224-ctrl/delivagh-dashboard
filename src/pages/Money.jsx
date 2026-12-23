@@ -5,6 +5,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import Icon from "../ui/Icon";
 import { vendorApi, ghs } from "./vendorApi";
+import Ticker from "../ui/Ticker";
+import MoneyChart from "../dash/MoneyChart";
 
 const PERIODS = [
     { id: "today", label: "Today" },
@@ -68,7 +70,7 @@ export default function Money({ notify }) {
                 {!s ? <div className="dx-skel" style={{ height: 120 }} /> : (
                     <>
                         <p className="dx-kpi-label">Profit</p>
-                        <p className={"dx-profit-value num" + (s.profit < 0 ? " is-neg" : "")}><small>GHS</small>{s.profit.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        <p className={"dx-profit-value num" + (s.profit < 0 ? " is-neg" : "")}><small>GHS</small><Ticker value={s.profit} /></p>
                         <div className="dx-split" aria-hidden="true">
                             <span className="is-exp" style={{ width: pct(s.expenses) }} />
                             <span className="is-fee" style={{ width: pct(s.fees) }} />
@@ -84,6 +86,8 @@ export default function Money({ notify }) {
                 )}
             </section>
 
+            {data && <MoneyChart key={period} from={data.from} to={data.to} entries={data.entries} />}
+
             <div className="dx-panel" style={{ marginTop: 20 }}>
                 <div className="dx-panel-head"><p className="dx-panel-title">Entries</p><span className="dx-cell-sub">{data ? `${data.from} to ${data.to}` : ""}</span></div>
                 {!data ? <div className="dx-skel" style={{ height: 80, margin: 16 }} /> : data.entries.length === 0 ? (
@@ -95,7 +99,7 @@ export default function Money({ notify }) {
                                 <span className={"dx-ledger-kind " + (e.kind === "sale" ? "is-sale" : "is-exp")}>{e.kind === "sale" ? "Sale" : e.category}</span>
                                 <div style={{ minWidth: 0, flex: 1 }}>
                                     <div className="truncate">{e.description || (e.kind === "sale" ? "Order" : "Expense")}</div>
-                                    <div className="dx-cell-sub">{new Date(e.entry_date + "T00:00:00Z").toLocaleDateString("en-GH", { day: "numeric", month: "short", timeZone: "UTC" })}{e.source === "whatsapp" ? " · from WhatsApp" : e.source === "auto" ? " · automatic" : ""}</div>
+                                    <div className="dx-cell-sub">{new Date(e.entry_date + "T00:00:00Z").toLocaleDateString("en-GH", { day: "numeric", month: "short", timeZone: "UTC" })}{e.source === "whatsapp" ? ", from WhatsApp" : e.source === "auto" ? ", automatic" : ""}</div>
                                 </div>
                                 <span className={"dx-price num" + (e.kind === "expense" ? " is-neg" : "")}>{e.kind === "expense" ? "−" : "+"}{ghs(e.amount)}</span>
                                 {e.kind === "expense"
