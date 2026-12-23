@@ -142,7 +142,7 @@ export default function Chats({ notify, onWaitingChange }) {
                                     <div className="dx-cell-sub num">{localPhone(chat.customer_phone)}, {chat.status === "human" ? "you are answering" : "assistant is answering"}</div>
                                 </div>
                                 {chat.status === "human"
-                                    ? <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/handback")}><Icon name="bot" size={16} />Hand back<span className="dx-hide-phone"> to assistant</span></button>
+                                    ? <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/handback")}><Icon name="bot" size={16} /><span>Hand back<span className="dx-hide-phone"> to assistant</span></span></button>
                                     : <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/takeover")}>Take over</button>}
                             </header>
                             {chat.status === "human" && chat.handoff_reason && (
