@@ -65,7 +65,8 @@ export function Marker({ watch, axis = "y", className }) {
 /** Short messages at the bottom of the screen: what an action did, or why it failed. */
 export function Toasts({ items }) {
     const [gone, setGone] = React.useState(() => new Set());
-    const show = items.filter(n => n.type !== "new" && !gone.has(n.id)).slice(0, 3);
+    // The same message twice (a retry that failed again) shows once.
+    const show = items.filter((n, i) => n.type !== "new" && !gone.has(n.id) && items.findIndex(m => m.message === n.message && !gone.has(m.id)) === i).slice(0, 3);
     const newest = show[0]?.id;
     React.useEffect(() => {
         if (!newest) return undefined;

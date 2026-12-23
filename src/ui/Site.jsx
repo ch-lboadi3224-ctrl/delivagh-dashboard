@@ -33,7 +33,7 @@ export function SiteNav({ back = false }) {
                         </nav>
                         <div className="st-nav-cta">
                             <a href="/login" className="dx-btn is-ghost">Sign in</a>
-                            <a href="/signup" className="dx-btn is-primary">Create an account</a>
+                            <a href="/signup" className="dx-btn is-primary" aria-label="Create an account"><span className="st-wide">Create an account</span><span className="st-narrow">Sign up</span></a>
                         </div>
                     </>
                 )}

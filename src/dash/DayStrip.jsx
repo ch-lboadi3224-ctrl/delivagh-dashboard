@@ -46,7 +46,7 @@ export default function DayStrip({ orders, openHour, closeHour, nameOf, labelOf,
                 )}
             </div>
             <div className="day-hours num" aria-hidden="true">
-                {cols.map((h, i) => <span key={h} className={h === now.getHours() ? "is-now" : ""}>{h === now.getHours() || (i % every === 0 && (every === 1 || Math.abs(h - now.getHours()) > 1)) ? hourLabel(h) : ""}</span>)}
+                {cols.map((h, i) => <span key={h} className={h === now.getHours() ? "is-now" : i % (every * 2) ? "is-minor" : ""}>{h === now.getHours() || (i % every === 0 && (every === 1 || Math.abs(h - now.getHours()) > 1)) ? hourLabel(h) : ""}</span>)}
             </div>
             <div className="day-key">
                 <span><i className="is-new" />New</span><span><i className="is-active" />In progress</span><span><i className="is-done" />Delivered</span><span><i className="is-off" />Cancelled</span>

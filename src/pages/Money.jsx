@@ -98,13 +98,13 @@ export default function Money({ notify }) {
                             <li key={e.id} className="dx-ledger-row">
                                 <span className={"dx-ledger-kind " + (e.kind === "sale" ? "is-sale" : "is-exp")}>{e.kind === "sale" ? "Sale" : e.category}</span>
                                 <div style={{ minWidth: 0, flex: 1 }}>
-                                    <div className="truncate">{e.description || (e.kind === "sale" ? "Order" : "Expense")}</div>
-                                    <div className="dx-cell-sub">{new Date(e.entry_date + "T00:00:00Z").toLocaleDateString("en-GH", { day: "numeric", month: "short", timeZone: "UTC" })}{e.source === "whatsapp" ? ", from WhatsApp" : e.source === "auto" ? ", automatic" : ""}</div>
+                                    <div className="dx-ledger-what">{e.description || (e.kind === "sale" ? "Order" : "Expense")}</div>
+                                    <div className="dx-cell-sub"><span className="dx-show-phone dx-ledger-cat">{e.kind === "sale" ? "Sale" : e.category}, </span>{new Date(e.entry_date + "T00:00:00Z").toLocaleDateString("en-GH", { day: "numeric", month: "short", timeZone: "UTC" })}{e.source === "whatsapp" ? ", from WhatsApp" : e.source === "auto" ? ", automatic" : ""}</div>
                                 </div>
                                 <span className={"dx-price num" + (e.kind === "expense" ? " is-neg" : "")}>{e.kind === "expense" ? "−" : "+"}{ghs(e.amount)}</span>
                                 {e.kind === "expense"
                                     ? <button type="button" className="dx-icon-btn" aria-label="Delete expense" onClick={() => remove(e)}><Icon name="trash" size={16} /></button>
-                                    : <span style={{ width: 36 }} />}
+                                    : <span className="dx-hide-phone" style={{ width: 36 }} />}
                             </li>
                         ))}
                     </ul>

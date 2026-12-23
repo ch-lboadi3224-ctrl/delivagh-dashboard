@@ -16,6 +16,7 @@
 .st-nav-cta { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 .st-links + .st-nav-cta { margin-left: 0; }
 .st-nav-cta .dx-btn { height: 40px; padding: 0 16px; font-size: 15px; }
+.st-narrow { display: none; }
 .st-back { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; text-decoration: none; font-weight: 500; font-size: 15px; }
 @media (hover: hover) { .st-links a:hover { color: var(--ink); } }
 
@@ -264,6 +265,7 @@
 
 @media (max-width: 1080px) {
     .st-links { display: none; }
+    .st-links + .st-nav-cta { margin-left: auto; }
     .st-demo-card { left: -16px; }
 }
 @media (max-width: 900px) {
@@ -307,7 +309,17 @@
     .st-job-demo .st-msg { font-size: 15px; padding: 10px 14px; }
     .st-owner-sum div + div { padding-left: 12px; }
 }
+@media (max-width: 380px) {
+    .st-wide { display: none; }
+    .st-narrow { display: inline; }
+    .st-ticket, .st-books { padding: 14px 16px; }
+    .st-ticket { width: 76%; }
+    .st-ticket ul { margin: 10px 0; padding: 9px 0; }
+    .st-ticket-foot { font-size: 16.5px; white-space: nowrap; }
+}
 @media (max-width: 900px) and (max-height: 700px) {
+    .st-ticket { top: 2%; }
+    .st-books { bottom: 0; }
     .st-story .st-h2 { font-size: 26px; }
     .st-story-text p { font-size: 15px; line-height: 1.4; }
 }

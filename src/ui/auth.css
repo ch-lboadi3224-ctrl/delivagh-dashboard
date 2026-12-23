@@ -92,6 +92,13 @@
     .dx-planpick-card { padding: 9px 9px 10px; }
     .dx-planpick-card strong { font-size: 13.5px; }
 }
+@media (max-width: 350px) {
+    .dx-planpick { gap: 6px; }
+    .dx-planpick-card { padding: 8px 6px 9px 8px; }
+    .dx-planpick-card .num { font-size: 12px; white-space: nowrap; }
+    .dx-planpick-card .num small { display: none; }
+    .dx-planpick-card em { font-size: 10.5px; letter-spacing: -0.02em; }
+}
 @media (prefers-reduced-motion: reduce) {
     .dx-auth-form > div { animation: none; }
 }

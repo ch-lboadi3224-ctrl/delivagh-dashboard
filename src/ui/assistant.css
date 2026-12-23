@@ -105,6 +105,8 @@
 .dx-ledger { list-style: none; margin: 0; padding: 0; }
 .dx-ledger-row { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
 .dx-ledger-row + .dx-ledger-row { border-top: 1px solid var(--line); }
+.dx-ledger-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dx-ledger-cat { text-transform: capitalize; }
 .dx-ledger-kind { width: 84px; flex: none; font-size: 12px; font-weight: 700; text-transform: capitalize; padding: 3px 8px; border-radius: var(--radius-xs); text-align: center; }
 .dx-ledger-kind.is-sale { background: var(--accent-soft); color: var(--accent); }
 .dx-ledger-kind.is-exp { background: var(--attn-soft); color: var(--attn); }
@@ -153,13 +155,18 @@
     .dx-inbox > .dx-panel { max-height: none; }
     .dx-inbox.has-open .dx-inbox-list { display: none; }
     .dx-inbox:not(.has-open) .dx-thread { display: none; }
-    .dx-inbox.has-open .dx-thread { height: calc(100dvh - 230px - env(safe-area-inset-bottom)); }
+    /* An open chat fills the screen between the top bar and the tabs, so the reply box is always in view */
+    .dx-content:has(.dx-inbox.has-open) { padding: 10px 10px 0; }
+    .dx-content:has(.dx-inbox.has-open) .dx-page-head { display: none; }
+    .dx-inbox.has-open .dx-thread { height: calc(100dvh - 146px - env(safe-area-inset-bottom)); }
+    .dx-thread-head { padding: 8px 10px 8px 4px; gap: 4px; }
     .dx-msg-bubble { max-width: 85%; }
     .dx-split-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dx-profit-value { font-size: 36px; }
     .dx-agenda-row { padding: 12px 14px; }
     .dx-ledger-row { padding: 12px 14px; }
-    .dx-ledger-kind { width: 70px; }
+    .dx-ledger-kind { display: none; }
+    .dx-ledger-what { white-space: normal; text-wrap: pretty; }
 }
 @media (prefers-reduced-motion: reduce) {
     .dx-split span { transition: none; }

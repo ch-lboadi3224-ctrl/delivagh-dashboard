@@ -497,14 +497,21 @@ button.dx-list-row:hover { background: color-mix(in srgb, var(--surface-2) 60%, 
     .dx-popover { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; }
     .dx-savebar { bottom: calc(80px + env(safe-area-inset-bottom)); }
     .dx-btn { height: 40px; }
-    .dx-btn.is-sm { height: 34px; }
-    .dx-input, .dx-textarea, .dx-select { font-size: 16px; } /* stops iOS zoom on focus */
+    .dx-btn.is-sm, .dx-status-pill, .dx .dx-chip { height: 40px; }
+    .dx .dx-input, .dx .dx-textarea, .dx .dx-select { font-size: 16px; } /* iPhones zoom the page into smaller fields */
+    .dx-input, .dx-select { min-height: 44px; }
+    .dx-seg button { min-height: 38px; }
+    .dx-icon-btn { width: 40px; height: 40px; }
+    /* Small controls get a bigger area to tap, without looking bigger */
+    .dx-link { position: relative; }
+    .dx-switch::before, .dx-link::after { content: ""; position: absolute; inset: -10px -6px; }
 }
+@media (max-width: 380px) { .dx-seg button { padding: 7px 9px; gap: 5px; } }
 @media (min-width: 861px) { .dx-show-phone { display: none !important; } }
 @keyframes dx-sheet-up { from { transform: translateY(100%); } }
 
 /* Standalone screens (loading, password reset, account status) */
-.dx-center { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.dx-center { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px; }
 .dx-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
 .dx-card.is-wide { max-width: 520px; }
 .dx-card .dx-wordmark { margin-bottom: 22px; }
@@ -551,6 +558,7 @@ button.dx-list-row:hover { background: color-mix(in srgb, var(--surface-2) 60%, 
 .dx-pass .dx-input { padding-right: 64px; }
 .dx-pass button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 30px; padding: 0 10px; border: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; border-radius: 6px; }
 .dx-pass button:hover { background: var(--surface-2); }
+@media (max-width: 860px) { .dx-pass button { height: 38px; } }
 
 /* Onboarding */
 .dx-ob { width: 100%; max-width: 520px; }
@@ -565,7 +573,11 @@ button.dx-list-row:hover { background: color-mix(in srgb, var(--surface-2) 60%, 
 .dx-ob-flow { list-style: none; counter-reset: flow; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .dx-ob-flow li { counter-increment: flow; display: grid; grid-template-columns: 28px 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .dx-ob-flow li::before { content: counter(flow); font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); padding-top: 2px; }
-@media (max-width: 560px) { .dx-ob-steps span { font-size: 11.5px; } .dx-center { place-items: start center; } }
+@media (max-width: 560px) {
+    .dx-ob-steps span { font-size: 11.5px; }
+    .dx-center { place-items: start center; padding: 20px 16px; }
+    .dx-card { padding: 22px 18px; }
+}
 
 /* Today: "Your assistant today" rows (chats, bookings, profit) */
 .dx .dx-pulse { width: 100%; text-align: left; gap: 12px; align-items: center; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: inherit; cursor: pointer; }
