@@ -1,5 +1,5 @@
-// Today as a strip of cloth: one column for each hour, one block for each order.
-// Threads are the hours still to come. Tap a block to open its order.
+// Today hour by hour: one column for each hour, one block for each order.
+// Tap a block to open its order.
 import React, { useState } from "react";
 
 const TONE = { pending: "is-new", confirmed: "is-active", preparing: "is-active", ready: "is-active", delivered: "is-done", rejected: "is-off", cancelled: "is-off" };

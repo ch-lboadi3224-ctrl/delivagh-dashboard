@@ -41,10 +41,6 @@ export default function Story() {
                     </div>
 
                     <div className="st-story-scene" role="img" aria-label="Kofi orders two jollof and a sobolo on WhatsApp, pays GHS 105 with MoMo, and the paid order appears on the shop's dashboard and in its books.">
-                        <svg className="st-thread" viewBox="0 0 640 560" preserveAspectRatio="none" aria-hidden="true">
-                            <path pathLength="1" d="M150 250 C 330 210, 300 110, 460 120 S 640 260, 520 330 S 330 380, 440 450" />
-                            <path className="is-b" pathLength="1" d="M150 262 C 330 222, 300 122, 460 132 S 640 272, 520 342 S 330 392, 440 462" />
-                        </svg>
                         <div className="st-phone st-story-phone" aria-hidden="true">
                             <PhoneHead name="Auntie Ama's Kitchen" typing={step === 0} />
                             <div className="st-phone-body">
@@ -68,7 +64,7 @@ export default function Story() {
                                 <li><b>1×</b>Sobolo<span className="num">5.00</span></li>
                                 <li><b />Delivery<span className="num">10.00</span></li>
                             </ul>
-                            <div className="st-ticket-foot"><span className="num">GHS 105.00</span><em className="st-stamp">Paid</em></div>
+                            <div className="st-ticket-foot"><span className="num">GHS 105.00</span><em className="st-paid"><Icon name="check" size={15} strokeWidth={2.6} />Paid</em></div>
                         </div>
                         <div className={"st-books" + at(4)} aria-hidden="true">
                             <div><span>Sale</span><b className="num">+ {TOTAL.toFixed(2)}</b></div>

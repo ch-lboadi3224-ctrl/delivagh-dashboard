@@ -6,7 +6,7 @@ const ids = Object.keys(CHATS);
 const PACE = [500, 1500, 1300, 1600];   // wait before each message
 
 // A chat that types itself out, then shows what lands on the owner's side.
-// The kind of shop is picked above it and also changes the cloth behind it.
+// The kind of shop is picked above it.
 export default function HeroChat({ kind, onKind }) {
     const chat = CHATS[kind];
     const [played, setPlayed] = useState({ kind: null, n: 0 });

@@ -22,9 +22,9 @@ export const CHATS = {
         done: { icon: "approvals", title: "Prescription to check", text: "Waiting for your approval" },
     },
     boutique: {
-        label: "Boutique", shop: "Kente & Co.",
+        label: "Boutique", shop: "Abena's Boutique",
         msgs: [
-            ["out", "Is the green kente dress available in M?"],
+            ["out", "Is the green linen dress available in M?"],
             ["in", "Yes, 2 left in M at GHS 450. Should I deliver it, or would you like to book a fitting?"],
             ["out", "Fitting on Saturday at 10 please"],
             ["in", "Booked for Saturday at 10:00 ✅ I'll send you a reminder 2 hours before."],

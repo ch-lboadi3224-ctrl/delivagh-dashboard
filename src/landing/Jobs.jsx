@@ -16,30 +16,29 @@ const JOBS = [
         demo: [["out", "Can I take this with my BP tablets?"], ["in", "That's one for the pharmacist. I've passed your question on."]] },
 ];
 
-// Six coloured strips side by side, the way kente strips are sewn into one
-// cloth. The picked strip opens and shows the assistant doing that job.
-export default function Strips() {
+const Demo = ({ job }) => (
+    <div className="st-job-demo" key={job.id}>
+        {job.demo.map(([dir, t]) => <div key={t} className={"st-msg is-in-view is-" + dir}>{t}</div>)}
+    </div>
+);
+
+// What the assistant does: a list on the left, the chat it leads to on the right.
+// On phones the chat sits under the open item.
+export default function Jobs() {
     const [open, setOpen] = useState(1);
     return (
-        <div className="st-strips" style={{ "--open": open }}>
-            {JOBS.map((j, i) => (
-                <article key={j.id} className={"st-strip is-" + j.id + (open === i ? " is-open" : "")}
-                    onPointerEnter={e => { if (e.pointerType === "mouse") setOpen(i); }}>
-                    <h3>
-                        <button type="button" aria-expanded={open === i} aria-controls={"job-" + j.id} onClick={() => setOpen(i)}>
-                            <Icon name={j.icon} size={24} /><span>{j.title}</span>
-                        </button>
-                    </h3>
-                    <div className="st-strip-body" id={"job-" + j.id} inert={open !== i}>
-                        <div>
-                            <p>{j.text}</p>
-                            <div className="st-strip-demo">
-                                {j.demo.map(([dir, t]) => <div key={t} className={"st-msg is-in-view is-" + dir}>{t}</div>)}
-                            </div>
+        <div className="st-jobs">
+            <ul>
+                {JOBS.map((j, i) => (
+                    <li key={j.id} className={open === i ? "is-open" : ""}>
+                        <h3><button type="button" aria-expanded={open === i} aria-controls={"job-" + j.id} onClick={() => setOpen(i)}><Icon name={j.icon} size={22} />{j.title}</button></h3>
+                        <div className="st-job-body" id={"job-" + j.id} inert={open !== i}>
+                            <div><p>{j.text}</p>{open === i && <Demo job={j} />}</div>
                         </div>
-                    </div>
-                </article>
-            ))}
+                    </li>
+                ))}
+            </ul>
+            <div className="st-job-stage" aria-hidden="true"><Demo job={JOBS[open]} key={open} /></div>
         </div>
     );
 }

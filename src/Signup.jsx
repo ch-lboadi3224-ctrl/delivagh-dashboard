@@ -48,9 +48,6 @@ export function ShopTypeSelect({ id = "shop-type", value, onChange, error }) {
     );
 }
 
-// Picking a kind of shop re-weaves the cloth at the side
-const CLOTH_FOR = { restaurant: "chopbar", grocery: "provisions", pharmacy: "pharmacy", boutique: "boutique", salon: "salon" };
-
 export function SignupAside({ planId }) {
     const plan = PLANS.find(p => p.id === planId) || PLANS[1];
     return (
@@ -73,7 +70,7 @@ export function SignupAside({ planId }) {
 export default function Signup() {
     const [plan, setPlan] = useState(planFromUrl);
     const [industry, setIndustry] = useState("");
-    const [businessName, setBusinessName] = useState(() => { try { return localStorage.getItem(SHOP_NAME_KEY) || ""; } catch { return ""; } });   // painted on the homepage kiosk
+    const [businessName, setBusinessName] = useState(() => { try { return localStorage.getItem(SHOP_NAME_KEY) || ""; } catch { return ""; } });   // typed on the homepage
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -274,7 +271,7 @@ export default function Signup() {
 
     if (step === "check_email") {
         return (
-            <AuthShell alt={alt} aside={aside} cloth={CLOTH_FOR[industry]}>
+            <AuthShell alt={alt} aside={aside}>
                 <div className="dx-auth-done">
                     <span className="dx-auth-done-icon" aria-hidden="true"><Icon name="check" size={24} /></span>
                     <div className="dx-auth-head">
@@ -296,7 +293,7 @@ export default function Signup() {
 
     if (step === "review") {
         return (
-            <AuthShell alt={alt} aside={aside} cloth={CLOTH_FOR[industry]}>
+            <AuthShell alt={alt} aside={aside}>
                 <div className="dx-auth-done">
                     <span className="dx-auth-done-icon is-attn" aria-hidden="true"><Icon name="clock" size={24} /></span>
                     <div className="dx-auth-head">
@@ -319,7 +316,7 @@ export default function Signup() {
 
     if (step === "phone") {
         return (
-            <AuthShell alt={alt} aside={aside} cloth={CLOTH_FOR[industry]}>
+            <AuthShell alt={alt} aside={aside}>
                 <form className="dx-stack" style={{ gap: 16 }} onSubmit={e => { e.preventDefault(); if (!loading) handleVerifyOtp(); }}>
                     <div className="dx-auth-head">
                         <h1 className="dx-title">Check your phone</h1>
@@ -338,7 +335,7 @@ export default function Signup() {
     }
 
     return (
-        <AuthShell alt={alt} wide aside={aside} cloth={CLOTH_FOR[industry]}>
+        <AuthShell alt={alt} wide aside={aside}>
             <div className="dx-stack" style={{ gap: 20 }}>
                 <div className="dx-auth-head">
                     <h1 className="dx-title">Put your shop's assistant on WhatsApp</h1>

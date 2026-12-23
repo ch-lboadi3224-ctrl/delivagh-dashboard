@@ -1,5 +1,4 @@
 import React from "react";
-import Cloth from "./Cloth.jsx";
 import "./dash.css";
 import "./auth.css";
 
@@ -7,7 +6,7 @@ export const HELP_WHATSAPP = "https://wa.me/233276295769?text=" + encodeURICompo
 
 // The frame shared by sign in, sign up and "add your shop":
 // a top bar back to the homepage, the form, and an example on the side (desktop only).
-export default function AuthShell({ children, aside, cloth = "chopbar", alt, wide = false }) {
+export default function AuthShell({ children, aside, alt, wide = false }) {
     return (
         <div className="dx" data-theme="light">
             <div className="dx-auth">
@@ -26,7 +25,7 @@ export default function AuthShell({ children, aside, cloth = "chopbar", alt, wid
                         <a href={HELP_WHATSAPP} target="_blank" rel="noreferrer">Help on WhatsApp</a>
                     </footer>
                 </div>
-                {aside && <aside className="dx-auth-side"><Cloth kind={cloth} /><div className="dx-auth-label">{aside}</div></aside>}
+                {aside && <aside className="dx-auth-side"><div>{aside}</div></aside>}
             </div>
         </div>
     );

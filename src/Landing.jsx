@@ -1,12 +1,11 @@
 import React, { useCallback, useState } from "react";
 import Icon from "./ui/Icon";
-import Cloth from "./ui/Cloth.jsx";
 import { SiteFooter, SiteNav, SitePage } from "./ui/Site";
 import HeroChat from "./landing/HeroChat";
 import Story from "./landing/Story";
-import Strips from "./landing/Strips";
+import Jobs from "./landing/Jobs";
 import OwnerChat from "./landing/OwnerChat";
-import Kiosk from "./landing/Kiosk";
+import Setup from "./landing/Setup";
 import Pricing from "./landing/Pricing";
 import { FEE_PCT } from "./plans";
 
@@ -26,7 +25,6 @@ export default function Landing() {
             <SiteNav />
             <main>
                 <section className="st-hero">
-                    <div className="st-hero-cloth"><Cloth kind={kind} /></div>
                     <div className="st-wrap">
                         <div className="st-hero-copy">
                             <h1 className="st-h1" aria-label="Your shop's assistant, on WhatsApp">
@@ -52,14 +50,14 @@ export default function Landing() {
                 <section id="features" className="st-section">
                     <div className="st-wrap">
                         <div className="st-head">
-                            <h2 className="st-h2">Six jobs, sewn into one assistant</h2>
+                            <h2 className="st-h2">Six jobs, one assistant</h2>
                             <p>It knows what kind of shop you run. A chop bar's assistant asks about pepper, and a pharmacy's asks for the prescription.</p>
                         </div>
-                        <Strips />
+                        <Jobs />
                     </div>
                 </section>
 
-                <section id="owner" className="st-section st-gold">
+                <section id="owner" className="st-section is-tint">
                     <div className="st-wrap st-owner">
                         <div>
                             <h2 className="st-h2">Run the shop by texting your assistant</h2>
@@ -72,11 +70,11 @@ export default function Landing() {
 
                 <section id="how" className="st-section">
                     <div className="st-wrap">
-                        <Kiosk />
+                        <Setup />
                     </div>
                 </section>
 
-                <section id="pricing" className="st-section is-tint">
+                <section id="pricing" className="st-section">
                     <div className="st-wrap">
                         <div className="st-head">
                             <h2 className="st-h2">Pay for what your shop needs</h2>
@@ -86,7 +84,7 @@ export default function Landing() {
                     </div>
                 </section>
 
-                <section id="faq" className="st-section">
+                <section id="faq" className="st-section is-tint">
                     <div className="st-wrap st-faq-wrap">
                         <div>
                             <h2 className="st-h2">What shop owners ask</h2>
@@ -104,7 +102,6 @@ export default function Landing() {
                 </section>
 
                 <section className="st-cta">
-                    <Cloth kind={kind} fringe={0} thread={7} woven />
                     <div className="st-wrap">
                         <div className="st-cta-card">
                             <h2>Let your assistant answer the next customer</h2>

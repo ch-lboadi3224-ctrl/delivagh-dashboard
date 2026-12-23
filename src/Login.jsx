@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { normalizeEmail } from "./authValidators";
 import { authReturnUrl } from "./plans";
+import HeroChat from "./landing/HeroChat";
+import "./ui/site.css";
 import AuthShell, { GoogleIcon } from "./ui/AuthShell";
 
 const STATUS_MESSAGES = {
@@ -11,10 +13,12 @@ const STATUS_MESSAGES = {
 };
 
 function LoginAside() {
+    const [kind, setKind] = useState("chopbar");
     return (
         <>
             <h2>Your assistant kept answering while you were away.</h2>
             <p>Sign in to see new orders, the chats it handed to you, and today's sales.</p>
+            <HeroChat kind={kind} onKind={setKind} />
         </>
     );
 }

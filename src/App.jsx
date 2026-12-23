@@ -1181,7 +1181,7 @@ export default function App() {
         return () => clearInterval(t);
     }, []);
     useEffect(() => {
-        document.body.style.background = darkMode ? "#06140e" : "#f3f7f3";
+        document.body.style.background = darkMode ? "#0e1210" : "#f7f8f7";
     }, [darkMode]);
 
     const theme = darkMode ? "dark" : "light";
@@ -1575,7 +1575,7 @@ export default function App() {
             {/* NEW ORDER TOAST */}
             {newOrderAlert && (
                 <div className="dx-toast" role="status">
-                    <span className="dx-toast-cloth" aria-hidden="true" />
+                    <span className="dx-led" />
                     <div><strong>New order</strong><span>A customer just ordered on WhatsApp</span></div>
                     <button type="button" className="dx-btn is-sm" onClick={() => { setNewOrderAlert(false); goTo("overview"); }}>View</button>
                 </div>
