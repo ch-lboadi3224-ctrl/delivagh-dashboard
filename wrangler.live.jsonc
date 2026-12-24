@@ -1,0 +1,16 @@
+{
+  // CAREFUL: deploying this file moves the real www.delivagh.app to Cloudflare.
+  // It replaces the domain's current DNS record without asking.
+  // Same as wrangler.jsonc plus the domain. After the switch, move "routes"
+  // into wrangler.jsonc and delete this file.
+  "name": "delivagh-web",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "html_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.delivagh.app", "custom_domain": true }]
+}

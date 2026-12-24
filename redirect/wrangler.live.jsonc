@@ -1,0 +1,10 @@
+{
+  // CAREFUL: deploying this file moves the real delivagh.app to Cloudflare.
+  // It replaces the domain's current DNS record without asking.
+  "name": "delivagh-redirect",
+  "main": "index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "delivagh.app", "custom_domain": true }]
+}
