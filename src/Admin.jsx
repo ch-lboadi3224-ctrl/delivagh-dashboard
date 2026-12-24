@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "./supabase";
+import { pollWhileVisible } from "./poll";
 import Usage from "./ui/Usage";
 import { planUsage } from "./ui/planUsage";
 import { handleAuthError } from "./authUtils";
@@ -111,8 +112,7 @@ export default function Admin() {
         if (!authed) return;
         fetchAll();
         checkHealth();
-        const interval = setInterval(() => { checkHealth(); fetchAll(); }, 30000);
-        return () => clearInterval(interval);
+        return pollWhileVisible(() => { checkHealth(); fetchAll(); }, 60000);
     }, [authed]);
 
     // One timer for the page message: a new message restarts it, so an older
@@ -128,7 +128,7 @@ export default function Admin() {
         document.body.style.background = theme === "dark" ? "#12110f" : "#f4f2ec";
     }, [theme]);
 
-    // Webhook log: loaded from the backend and refreshed every 10 seconds.
+    // Webhook log: loaded from the backend and refreshed every 30 seconds.
     useEffect(() => {
         if (!authed || activePage !== "webhooks") return undefined;
         let cancelled = false;
@@ -148,8 +148,8 @@ export default function Admin() {
             }
         }
         load();
-        const t = setInterval(load, 10000);
-        return () => { cancelled = true; clearInterval(t); };
+        const stop = pollWhileVisible(load, 30000);
+        return () => { cancelled = true; stop(); };
     }, [authed, activePage, adminKey]);
 
     // All admin data comes from the backend (admin key checked there), never
@@ -1072,7 +1072,7 @@ export default function Admin() {
                                 <div className="dx-page-head">
                                     <div>
                                         <h1 className="dx-title">System health</h1>
-                                        <p className="dx-sub">Checked every 30 seconds while this page is open.</p>
+                                        <p className="dx-sub">Checked every minute while this page is on screen.</p>
                                     </div>
                                     <button type="button" className="dx-btn" onClick={checkHealth}><Icon name="refresh" size={16} />Check now</button>
                                 </div>

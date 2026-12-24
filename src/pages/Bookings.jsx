@@ -3,6 +3,7 @@
 // agenda. After booking calendars that mark open and busy days.
 import React, { useEffect, useState, useCallback } from "react";
 import { vendorApi, localPhone, timeOf, dayKey } from "./vendorApi";
+import { pollWhileVisible } from "../poll";
 
 const STATUS = {
     booked: { label: "Booked", tag: "is-accent" },
@@ -25,7 +26,7 @@ export default function Bookings({ notify }) {
             setBookings(b => b || []);
         }
     }, [notify]);
-    useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
+    useEffect(() => { load(); return pollWhileVisible(load, 60000); }, [load]);
 
     async function setStatus(b, status) {
         if (status === "cancelled" && !window.confirm(`Cancel ${b.customer_name || "this customer"}'s ${b.service_name}? They get a WhatsApp message.`)) return;

@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Icon from "../ui/Icon";
 import { vendorApi, localPhone, ago } from "./vendorApi";
+import { pollWhileVisible } from "../poll";
 
 const FILTERS = [
     { id: "all", label: "All" },
@@ -42,14 +43,12 @@ export default function Chats({ notify, onWaitingChange }) {
 
     useEffect(() => {
         loadChats();
-        const t = setInterval(loadChats, 10000);
-        return () => clearInterval(t);
+        return pollWhileVisible(loadChats, 30000);
     }, [loadChats]);
     useEffect(() => {
         if (!openId) { setThread(null); return; }
         loadThread(openId);
-        const t = setInterval(() => loadThread(openId), 6000);
-        return () => clearInterval(t);
+        return pollWhileVisible(() => loadThread(openId), 15000);
     }, [openId, loadThread]);
     useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [thread?.messages?.length]);
 

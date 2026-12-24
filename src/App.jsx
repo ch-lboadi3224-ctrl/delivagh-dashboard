@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "./supabase";
+import { pollWhileVisible } from "./poll";
 import { handleAuthError } from "./authUtils";
 import Login from "./Login";
 import Signup from "./Signup";
@@ -164,8 +165,8 @@ export default function App() {
         let alive = true;
         const poll = () => vendorApi("/chats?status=human").then(r => { if (alive) setWaitingChats(r.chats.length); }).catch(() => {});
         poll();
-        const t = setInterval(poll, 30000);
-        return () => { alive = false; clearInterval(t); };
+        const stop = pollWhileVisible(poll, 60000);
+        return () => { alive = false; stop(); };
     }, [user]);
     // Today page: bookings today and this week's money, from the assistant modules.
     // Either one stays null when the plan does not include it or the call fails.
@@ -515,11 +516,11 @@ export default function App() {
         fetchedBusinessNameForUserRef.current = user.id;
         fetchBusinessName();
 
-        const poll = setInterval(() => {
+        // New orders and their chime come over the realtime channel below, which
+        // keeps working in a background tab. This is only the fallback refresh.
+        return pollWhileVisible(() => {
             if (businessNameRef.current) fetchOrders();
-        }, 30000);
-
-        return () => clearInterval(poll);
+        }, 60000);
     }, [user?.id]);
 
     // Subscribe after businessName is known
