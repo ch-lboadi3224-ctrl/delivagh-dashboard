@@ -102,7 +102,6 @@ export default function Terms() {
           </tbody>
         </table>
         <p>The subscription fee for your plan is charged monthly. DelivaGH also charges <strong>{FEE_PCT}% of each paid order</strong>. There is no setup fee.</p>
-        <p>Vendors who joined before the effective date of these terms move to these fees only after the notice described in section 13.</p>
 
         <h3>7.3 Payment method</h3>
         <p>Subscription fees are payable via mobile money to Awochad Ventures. Invoices will be issued monthly. Failure to pay within 7 days of the invoice date may result in suspension of the vendor&apos;s account.</p>
