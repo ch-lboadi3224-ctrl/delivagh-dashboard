@@ -1,4 +1,5 @@
 import React from "react";
+import { FEE_PCT, PLANS } from "./plans";
 import { SiteFooter, SiteNav, SitePage } from "./ui/Site";
 
 export default function Terms() {
@@ -9,8 +10,8 @@ export default function Terms() {
         <div className="st-doc-head">
           <h1 className="st-h1">Terms of Service</h1>
           <p className="st-doc-meta">
-            <span><strong>Effective date:</strong> 21 May 2026</span>
-            <span><strong>Last updated:</strong> 21 May 2026</span>
+            <span><strong>Effective date:</strong> 24 December 2026</span>
+            <span><strong>Last updated:</strong> 24 December 2026</span>
             <span><strong>Governing law:</strong> Republic of Ghana</span>
           </p>
         </div>
@@ -93,24 +94,24 @@ export default function Terms() {
         <p>Customers may pay for orders via mobile money (MTN MoMo, Telecel Cash, AirtelTigo Money) through the WhatsApp bot. Payment processing is handled by Kora Payments Network Limited. By initiating a payment, you also agree to Kora&apos;s terms of service.</p>
         <p>Payments are processed in Ghana Cedis (GHS). Minimum order amount is GHS 10.00.</p>
 
-        <h3>7.2 Vendor subscription fees</h3>
+        <h3>7.2 Vendor fees</h3>
         <table>
           <tbody>
-            <tr><th>Period</th><th>Fee</th></tr>
-            <tr><td>First month</td><td>Free — no charge</td></tr>
-            <tr><td>Monthly thereafter</td><td>GHS 99.00 per month</td></tr>
+            <tr><th>Plan</th><th>Monthly fee</th></tr>
+            {PLANS.map(p => <tr key={p.id}><td>{p.name}</td><td>GHS {p.price.toFixed(2)} per month</td></tr>)}
           </tbody>
         </table>
-        <p>Subscription fees are charged monthly. DelivaGH takes <strong>0% commission</strong> on customer orders — the GHS 99 flat fee is the only charge to vendors.</p>
+        <p>The subscription fee for your plan is charged monthly. DelivaGH also charges <strong>{FEE_PCT}% of each paid order</strong>. There is no setup fee.</p>
+        <p>Vendors who joined before the effective date of these terms move to these fees only after the notice described in section 13.</p>
 
         <h3>7.3 Payment method</h3>
-        <p>Subscription fees are payable via mobile money to Awochad Ventures. Invoices will be issued at the end of each free trial period and monthly thereafter. Failure to pay within 7 days of the invoice date may result in suspension of the vendor&apos;s account.</p>
+        <p>Subscription fees are payable via mobile money to Awochad Ventures. Invoices will be issued monthly. Failure to pay within 7 days of the invoice date may result in suspension of the vendor&apos;s account.</p>
 
         <h3>7.4 Refunds</h3>
         <p>Subscription fees are non-refundable except where required by applicable Ghanaian consumer protection law. If you cancel your account, you will retain access until the end of the current billing period.</p>
 
         <div className="warning">
-          <p><strong>Note on payment processing:</strong> DelivaGH uses Kora Payments to process mobile money transactions. Transaction fees charged by Kora or mobile money networks may apply and are separate from the DelivaGH subscription fee. These fees are borne by the vendor as configured in their Kora merchant account.</p>
+          <p><strong>Note on payment processing:</strong> DelivaGH uses Kora Payments to process mobile money transactions. Transaction fees charged by Kora or mobile money networks may apply and are separate from the DelivaGH fees above. These fees are borne by the vendor as configured in their Kora merchant account.</p>
         </div>
 
         <h2 id="prohibited">8. Prohibited conduct</h2>
