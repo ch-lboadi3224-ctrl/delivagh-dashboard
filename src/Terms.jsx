@@ -102,6 +102,7 @@ export default function Terms() {
             {PLANS.map(p => <tr key={p.id}><td>{p.name}</td><td>GHS {p.price.toFixed(2)} per month</td><td>{p.orders} a month</td></tr>)}
           </tbody>
         </table>
+        <p>Orders are counted by plan month. Your plan month starts on the day of the month your shop was approved, and the count starts again from zero on that day each month.</p>
         <p>The subscription fee for your plan is charged monthly. DelivaGH also charges <strong>{FEE_PCT}% of each paid order</strong>. There is no setup fee.</p>
 
         <h3>7.3 Payment method</h3>

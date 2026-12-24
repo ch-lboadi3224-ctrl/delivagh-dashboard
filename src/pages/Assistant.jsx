@@ -5,7 +5,7 @@ import Icon from "../ui/Icon";
 import { vendorApi, localPhone } from "./vendorApi";
 import WhatsAppNumber from "./WhatsAppNumber";
 import Usage from "../ui/Usage";
-import { planUsage } from "../ui/planUsage";
+import { planUsage, resetDay } from "../ui/planUsage";
 
 const MODULE_LABELS = { sales: "Orders and payments", support: "Customer questions", bookings: "Bookings", bookkeeping: "Money and expenses", marketing: "Follow-ups and broadcasts" };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -47,6 +47,7 @@ export default function Assistant({ notify }) {
     if (!biz || !form) return <div className="dx-panel"><div className="dx-empty"><h3>No shop found</h3><p>Finish setting up your shop first.</p></div></div>;
     const plan = data.plans.find(p => p.id === biz.plan);
     const used = planUsage(plan, data.usage?.[biz.name]);
+    const again = resetDay(data.usage?.[biz.name]);
     const set = (k, v) => setForm({ ...form, [k]: v });
     const isAgent = form.ai_engine === "agent";
 
@@ -106,7 +107,7 @@ export default function Assistant({ notify }) {
                     <p className="dx-cell-sub">+ {Number(biz.transaction_fee_pct ?? 3)}% on paid orders</p>
                     {used.length > 0 && <>
                         <Usage rows={used} />
-                        <p className="dx-hint" style={{ marginTop: 10 }}>Used this month. The count starts again on the 1st. Nothing stops at the limit.</p>
+                        <p className="dx-hint" style={{ marginTop: 10 }}>Used this plan month.{again && ` The count starts again on ${again}.`} Nothing stops at the limit.</p>
                     </>}
                     <ul className="dx-plan-mods">
                         {Object.keys(MODULE_LABELS).map(m => {
