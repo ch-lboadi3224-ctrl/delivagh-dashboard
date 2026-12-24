@@ -76,6 +76,8 @@ export default function Chats({ notify, onWaitingChange }) {
         && (!q || (c.customer_name || "").toLowerCase().includes(q) || localPhone(c.customer_phone).includes(q.replace(/\D/g, "") || "~")));
     const waiting = (chats || []).filter(c => c.status === "human").length;
     const chat = thread?.chat;
+    // The owner had not replied for an hour, so the assistant is helping again. Still waiting for the owner.
+    const botIsBack = chat?.status === "human" && !!chat.bot_resumed_at;
 
     return (
         <div>
@@ -139,14 +141,15 @@ export default function Chats({ notify, onWaitingChange }) {
                                 <button type="button" className="dx-icon-btn dx-show-phone" aria-label="Back to chats" onClick={() => setOpenId(null)}><Icon name="chevronLeft" /></button>
                                 <div style={{ minWidth: 0, flex: 1 }}>
                                     <div className="dx-inbox-name truncate">{chat.customer_name || localPhone(chat.customer_phone)}</div>
-                                    <div className="dx-cell-sub num">{localPhone(chat.customer_phone)}, {chat.status === "human" ? "you are answering" : "assistant is answering"}</div>
+                                    <div className="dx-cell-sub num">{localPhone(chat.customer_phone)}, {botIsBack ? "assistant is helping until you reply" : chat.status === "human" ? "you are answering" : "assistant is answering"}</div>
                                 </div>
+                                {botIsBack && <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/takeover", { reason: chat.handoff_reason })}>Take over</button>}
                                 {chat.status === "human"
                                     ? <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/handback")}><Icon name="bot" size={16} /><span>Hand back<span className="dx-hide-phone"> to assistant</span></span></button>
                                     : <button type="button" className="dx-btn is-sm" disabled={busy} onClick={() => act("/takeover")}>Take over</button>}
                             </header>
                             {chat.status === "human" && chat.handoff_reason && (
-                                <div className="dx-note-flag" style={{ margin: "12px 16px 0" }}><strong>Why it's with you:</strong> {chat.handoff_reason}</div>
+                                <div className="dx-note-flag" style={{ margin: "12px 16px 0" }}><strong>Why it's with you:</strong> {chat.handoff_reason}{botIsBack && <><br />You had not replied after 1 hour, so the assistant is helping with normal orders and bookings. It goes quiet when you reply.</>}</div>
                             )}
                             <ol className="dx-thread-body">
                                 {thread.messages.map(m => m.sender === "system" ? (
@@ -164,7 +167,7 @@ export default function Chats({ notify, onWaitingChange }) {
                             </ol>
                             <form className="dx-composer" onSubmit={send}>
                                 <textarea className="dx-textarea" rows={2} value={draft} onChange={e => setDraft(e.target.value)}
-                                    placeholder={chat.status === "human" ? "Reply on WhatsApp as your shop" : "Replying takes the chat over from the assistant"}
+                                    placeholder={chat.status === "human" && !botIsBack ? "Reply on WhatsApp as your shop" : "Replying takes the chat over from the assistant"}
                                     onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(e); }} aria-label="Reply" />
                                 <button type="submit" className="dx-btn is-primary" disabled={busy || !draft.trim()}>Send</button>
                             </form>

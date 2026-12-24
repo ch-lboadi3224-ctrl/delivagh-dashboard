@@ -156,7 +156,7 @@ export default function WhatsAppNumber({ businessName, notify }) {
                         <ul className="dx-wa-points">
                             <li><Icon name="check" size={14} />The assistant answers here, from your own number.</li>
                             {acct.coexistence && <li><Icon name="check" size={14} />You can still chat from the WhatsApp Business app on your phone. Open it at least every two weeks so it stays linked.</li>}
-                            {acct.coexistence && <li><Icon name="check" size={14} />When you reply from the app, the chat shows in Chats and the assistant leaves that customer to you until you hand it back.</li>}
+                            {acct.coexistence && <li><Icon name="check" size={14} />When you reply from the app, the chat shows in Chats and the assistant leaves that customer to you. If they write again and wait 1 hour without a reply, it helps them again.</li>}
                         </ul>
                         <div className="dx-row">
                             <button type="button" className="dx-btn is-ghost" onClick={disconnect} disabled={!!busy}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect number"}</button>
