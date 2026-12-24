@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "./supabase";
+import Usage from "./ui/Usage";
+import { planUsage } from "./ui/planUsage";
 import { handleAuthError } from "./authUtils";
 import Icon from "./ui/Icon";
 import "./ui/dash.css";
@@ -176,7 +178,7 @@ export default function Admin() {
         adminGet("/admin/signups").then(d => setSignups(d.signups || [])).catch(e => console.error("Could not load sign-ups:", e));
         adminGet("/admin/totals").then(setTotals).catch(e => console.error("Could not load totals:", e));
         adminGet("/admin/whatsapp-accounts").then(d => setWaAccounts(d.accounts || [])).catch(e => console.error("Could not load WhatsApp numbers:", e));
-        adminGet("/admin/assistant").then(d => setAssistant({ plans: d.plans || [], industries: d.industries || [], waitingByShop: d.waitingByShop || {} })).catch(e => console.error("Could not load assistant data:", e));
+        adminGet("/admin/assistant").then(d => setAssistant({ plans: d.plans || [], industries: d.industries || [], waitingByShop: d.waitingByShop || {}, usageByShop: d.usageByShop || null })).catch(e => console.error("Could not load assistant data:", e));
 
         let userMap = {};
         if (biz && biz.length > 0) {
@@ -608,6 +610,8 @@ export default function Admin() {
     // Plans and the 3% fee: what Delivagh earns.
     const planById = Object.fromEntries(assistant.plans.map(pl => [pl.id, pl]));
     const planOf = biz => planById[biz.plan] || null;
+    const usageOf = biz => planUsage(planOf(biz), assistant.usageByShop?.[biz.name]);
+    const nearLimit = active.filter(b => usageOf(b).some(u => u.state));
     const planIncome = active.reduce((sum, b) => sum + (parseFloat(planOf(b)?.price_ghs) || 0), 0);
     const feeIncome = Object.keys(byShop).reduce((sum, name) => sum + bizFee(name), 0);
     const agentShops = businesses.filter(b => b.ai_engine === "agent");
@@ -1326,14 +1330,16 @@ export default function Admin() {
                                 <div className="dx-kpis" style={{ marginBottom: 20 }}>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Smart assistant on</p><p className="dx-kpi-value">{agentShops.length}</p><p className="dx-kpi-note">of {businesses.length} shops</p></div>
                                     <div className="dx-kpi"><p className="dx-kpi-label">Chats waiting</p><p className={"dx-kpi-value" + (waitingChats ? " attn-text" : "")}>{waitingChats}</p><p className="dx-kpi-note">handed to owners, not answered</p></div>
-                                    <div className="dx-kpi"><p className="dx-kpi-label">Plan income</p><p className="dx-kpi-value"><small>GHS</small>{money(planIncome)}</p><p className="dx-kpi-note">a month, live shops</p></div>
+                                    {assistant.usageByShop
+                                        ? <div className="dx-kpi"><p className="dx-kpi-label">Near or over a limit</p><p className={"dx-kpi-value" + (nearLimit.length ? " attn-text" : "")}>{nearLimit.length}</p><p className="dx-kpi-note truncate">{nearLimit.length ? nearLimit.map(b => b.name).join(", ") : "live shops, this month"}</p></div>
+                                        : <div className="dx-kpi"><p className="dx-kpi-label">Plan income</p><p className="dx-kpi-value"><small>GHS</small>{money(planIncome)}</p><p className="dx-kpi-note">a month, live shops</p></div>}
                                     <div className="dx-kpi"><p className="dx-kpi-label">Fees on paid orders</p><p className="dx-kpi-value"><small>GHS</small>{money(feeIncome)}</p><p className="dx-kpi-note">{ordersScope}</p></div>
                                 </div>
                                 <div className="dx-panel">
                                     {businesses.length === 0 ? <div className="dx-empty"><p>No shops yet.</p></div> : (
                                         <div className="dx-table-wrap">
                                             <table className="dx-table">
-                                                <thead><tr><th>Shop</th><th>Kind of shop</th><th>Plan</th><th className="is-right">Fee</th><th>Answered by</th><th className="is-right">Waiting</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                                                <thead><tr><th>Shop</th><th>Kind of shop</th><th>Plan</th><th>Used this month</th><th>Answered by</th><th className="is-right">Waiting</th><th><span className="sr-only">Actions</span></th></tr></thead>
                                                 <tbody>
                                                     {businesses.map(biz => {
                                                         const w = assistant.waitingByShop[biz.name] || 0;
@@ -1341,8 +1347,8 @@ export default function Admin() {
                                                             <tr key={biz.id}>
                                                                 <td><div className="dx-row" style={{ flexWrap: "nowrap", gap: 10 }}><div className="dx-avatar">{shopInitial(biz.name)}</div><div style={{ minWidth: 0 }}><div className="dx-cell-main truncate">{biz.name}</div><div className="dx-cell-sub">{statusTag(biz.status || "pending")}</div></div></div></td>
                                                                 <td>{industryLabel(biz.industry)}</td>
-                                                                <td>{planOf(biz) ? <>{planOf(biz).name} <span className="dx-cell-sub num">GHS {money(planOf(biz).price_ghs)}</span></> : (biz.plan || "—")}</td>
-                                                                <td className="is-right num">{feePct(biz)}%</td>
+                                                                <td style={{ whiteSpace: "nowrap" }}>{planOf(biz)?.name || biz.plan || "—"}<div className="dx-cell-sub num">{planOf(biz) ? `GHS ${planOf(biz).price_ghs} + ` : ""}{feePct(biz)}%</div></td>
+                                                                <td>{usageOf(biz).length ? <Usage rows={usageOf(biz)} short /> : <span className="faint">—</span>}</td>
                                                                 <td>{engineTag(biz)}</td>
                                                                 <td className="is-right">{w ? <span className="dx-count">{w}</span> : <span className="faint num">0</span>}</td>
                                                                 <td className="is-right"><button type="button" className="dx-btn is-sm" onClick={() => { setShopError(""); setEditShop({ name: biz.name, plan: biz.plan || "starter", ai_engine: biz.ai_engine || "legacy", industry: biz.industry || "restaurant", transaction_fee_pct: feePct(biz) }); }}>Change</button></td>

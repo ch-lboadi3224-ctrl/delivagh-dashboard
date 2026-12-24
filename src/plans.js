@@ -1,13 +1,13 @@
 // Plans and shop types shared by the homepage and sign-up.
-// Prices match the `plans` table in Supabase. The fee is the default
+// Prices and order limits match the `plans` table in Supabase. The fee is the default
 // businesses.transaction_fee_pct; Delivagh can change it per shop.
 
 export const FEE_PCT = 3;
 
 export const PLANS = [
-    { id: "starter", name: "Starter", price: 100, for: "For shops that sell and answer questions", items: ["Answers customer questions", "Orders and MoMo payments", "Hands chats to you", "Dashboard on phone or laptop"] },
-    { id: "business", name: "Business", price: 200, for: "Adds bookings and your shop's books", popular: true, items: ["Everything in Starter", "Bookings with reminders", "Sales, expenses and profit", "Reports when you ask on WhatsApp"] },
-    { id: "growth", name: "Growth", price: 300, for: "For bringing customers back", items: ["Everything in Business", "Follow-ups to past customers", "Broadcast offers on WhatsApp", "Marketing help from your assistant"] },
+    { id: "starter", name: "Starter", price: 100, orders: 50, for: "For shops that sell and answer questions", items: ["Up to 50 orders a month", "Answers customer questions", "Orders and MoMo payments", "Hands chats to you", "Dashboard on phone or laptop"] },
+    { id: "business", name: "Business", price: 200, orders: 120, for: "Adds bookings and your shop's books", popular: true, items: ["Everything in Starter", "Up to 120 orders a month", "Bookings with reminders", "Sales, expenses and profit", "Reports when you ask on WhatsApp"] },
+    { id: "growth", name: "Growth", price: 300, orders: 180, for: "For bringing customers back", items: ["Everything in Business", "Up to 180 orders a month", "Follow-ups to past customers", "Broadcast offers on WhatsApp", "Marketing help from your assistant"] },
 ];
 
 export const DEFAULT_PLAN = "business";

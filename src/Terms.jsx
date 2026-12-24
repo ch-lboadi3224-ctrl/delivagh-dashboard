@@ -98,8 +98,8 @@ export default function Terms() {
         <h3>7.2 Vendor fees</h3>
         <table>
           <tbody>
-            <tr><th>Plan</th><th>Monthly fee</th></tr>
-            {PLANS.map(p => <tr key={p.id}><td>{p.name}</td><td>GHS {p.price.toFixed(2)} per month</td></tr>)}
+            <tr><th>Plan</th><th>Monthly fee</th><th>Orders included</th></tr>
+            {PLANS.map(p => <tr key={p.id}><td>{p.name}</td><td>GHS {p.price.toFixed(2)} per month</td><td>{p.orders} a month</td></tr>)}
           </tbody>
         </table>
         <p>The subscription fee for your plan is charged monthly. DelivaGH also charges <strong>{FEE_PCT}% of each paid order</strong>. There is no setup fee.</p>
