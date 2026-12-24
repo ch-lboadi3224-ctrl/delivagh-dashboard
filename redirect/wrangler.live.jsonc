@@ -1,10 +1,10 @@
 {
-  // CAREFUL: deploying this file moves the real delivagh.app to Cloudflare.
-  // It replaces the domain's current DNS record without asking.
+  // Serves the real delivagh.app. The route takes effect only while that DNS
+  // record is "Proxied" (orange cloud); "DNS only" sends visitors to Vercel.
   "name": "delivagh-redirect",
   "main": "index.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "delivagh.app", "custom_domain": true }]
+  "routes": [{ "pattern": "delivagh.app/*", "zone_name": "delivagh.app" }]
 }

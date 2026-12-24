@@ -1,6 +1,6 @@
 {
-  // CAREFUL: deploying this file moves the real www.delivagh.app to Cloudflare.
-  // It replaces the domain's current DNS record without asking.
+  // Serves the real www.delivagh.app. The route takes effect only while that DNS
+  // record is "Proxied" (orange cloud); "DNS only" sends visitors to Vercel.
   // Same as wrangler.jsonc plus the domain. After the switch, move "routes"
   // into wrangler.jsonc and delete this file.
   "name": "delivagh-web",
@@ -12,5 +12,5 @@
   },
   "workers_dev": true,
   "preview_urls": false,
-  "routes": [{ "pattern": "www.delivagh.app", "custom_domain": true }]
+  "routes": [{ "pattern": "www.delivagh.app/*", "zone_name": "delivagh.app" }]
 }
