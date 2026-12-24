@@ -1,3 +1,4 @@
+import { WhatsAppLink } from "../contact";
 import React, { useEffect, useState } from "react";
 import Icon from "./Icon";
 import "./dash.css";
@@ -50,7 +51,8 @@ export function SiteFooter() {
                 <nav aria-label="Legal">
                     <a href="/privacy">Privacy</a>
                     <a href="/terms">Terms</a>
-                    <a href="mailto:hello@delivagh.app">Contact</a>
+                    <a href="mailto:hello@delivagh.app">Email us</a>
+                    <WhatsAppLink>WhatsApp us</WhatsAppLink>
                 </nav>
             </div>
         </footer>

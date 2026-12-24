@@ -1,4 +1,5 @@
 import React from "react";
+import { WhatsAppLink } from "./contact";
 import { SiteFooter, SiteNav, SitePage } from "./ui/Site";
 
 export default function Privacy() {
@@ -38,6 +39,7 @@ export default function Privacy() {
         <p>DelivaGH is a WhatsApp-based order management platform for food vendors in Ghana. It is operated by <strong>Awochad Ventures</strong>, a sole proprietorship registered in Ghana under the Registration of Business Names Act, 1962 (Act 151), Registration Number BN233472017.</p>
         <p><strong>Registered address:</strong> 4750, Street 1, Dansoman, Accra, Ghana</p>
         <p><strong>Contact email:</strong> <a href="mailto:hello@delivagh.app">hello@delivagh.app</a></p>
+        <p><strong>WhatsApp:</strong> <WhatsAppLink /></p>
         <p>References to &quot;DelivaGH&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot; in this policy mean Awochad Ventures operating the DelivaGH platform.</p>
 
         <h2 id="collect">2. Information we collect</h2>
@@ -146,7 +148,7 @@ export default function Privacy() {
         <p>If you have any questions, concerns, or requests relating to this Privacy Policy or how we handle your personal data, please contact us:</p>
         <ul>
           <li><strong>Email:</strong> <a href="mailto:hello@delivagh.app">hello@delivagh.app</a></li>
-          <li><strong>WhatsApp:</strong> +233 20 916 7883</li>
+          <li><strong>WhatsApp:</strong> <WhatsAppLink /> or +233 20 916 7883</li>
           <li><strong>Address:</strong> Awochad Ventures, 4750 Street 1, Dansoman, Accra, Ghana</li>
         </ul>
         </article>

@@ -7,6 +7,7 @@ import Jobs from "./landing/Jobs";
 import OwnerChat from "./landing/OwnerChat";
 import Setup from "./landing/Setup";
 import Pricing from "./landing/Pricing";
+import { WhatsAppLink } from "./contact";
 import { FEE_PCT } from "./plans";
 
 const FAQS = [
@@ -88,7 +89,7 @@ export default function Landing() {
                     <div className="st-wrap st-faq-wrap">
                         <div>
                             <h2 className="st-h2">What shop owners ask</h2>
-                            <p className="st-owner-lede">Something else? Email <a href="mailto:hello@delivagh.app">hello@delivagh.app</a>.</p>
+                            <p className="st-owner-lede">Something else? WhatsApp <WhatsAppLink /> or email <a href="mailto:hello@delivagh.app">hello@delivagh.app</a>.</p>
                         </div>
                         <div className="st-faq">
                             {FAQS.map(([q, a], i) => (
