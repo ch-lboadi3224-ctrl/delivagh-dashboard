@@ -148,7 +148,7 @@ export default function Privacy() {
         <p>If you have any questions, concerns, or requests relating to this Privacy Policy or how we handle your personal data, please contact us:</p>
         <ul>
           <li><strong>Email:</strong> <a href="mailto:hello@delivagh.app">hello@delivagh.app</a></li>
-          <li><strong>WhatsApp:</strong> <WhatsAppLink /> or +233 20 916 7883</li>
+          <li><strong>WhatsApp:</strong> <WhatsAppLink /></li>
           <li><strong>Address:</strong> Awochad Ventures, 4750 Street 1, Dansoman, Accra, Ghana</li>
         </ul>
         </article>

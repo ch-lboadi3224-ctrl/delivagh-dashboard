@@ -1,8 +1,9 @@
+import { CONTACT_WHATSAPP_URL } from "../contact";
 import React from "react";
 import "./dash.css";
 import "./auth.css";
 
-export const HELP_WHATSAPP = "https://wa.me/233276295769?text=" + encodeURIComponent("Hi, I need help with my Delivagh account");
+export const HELP_WHATSAPP = CONTACT_WHATSAPP_URL + "?text=" + encodeURIComponent("Hi, I need help with my Delivagh account");
 
 // The frame shared by sign in, sign up and "add your shop":
 // a top bar back to the homepage, the form, and an example on the side (desktop only).
