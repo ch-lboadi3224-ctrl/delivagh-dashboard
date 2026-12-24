@@ -1,0 +1,16 @@
+{
+  // The website and dashboard as static files on Cloudflare.
+  // The backend (api.delivagh.app) is a separate Worker in the delivagh repo.
+  "name": "delivagh-web",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    // Every address without a file opens the app, like the rewrite in vercel.json.
+    "not_found_handling": "single-page-application",
+    // Keep /privacy-policy.html at its exact address instead of redirecting it.
+    "html_handling": "none"
+  },
+  // Test address only. No routes or custom domains until the switch from Vercel.
+  "workers_dev": true,
+  "preview_urls": false
+}

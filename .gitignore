@@ -26,3 +26,6 @@ dist-ssr
 # Visual Studio
 .vs/
 tools/video-studio/out/
+
+# Cloudflare
+.wrangler/
