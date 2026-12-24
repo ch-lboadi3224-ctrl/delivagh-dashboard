@@ -1,6 +1,7 @@
 {
   // The website and dashboard as static files on Cloudflare.
-  // The backend (api.delivagh.app) is a separate Worker in the delivagh repo.
+  // The backend (api.delivagh.app) is a separate Worker in the delivagh repo,
+  // and redirect/ sends delivagh.app to www.
   "name": "delivagh-web",
   "compatibility_date": "2026-10-01",
   "assets": {
@@ -10,7 +11,10 @@
     // Keep /privacy-policy.html at its exact address instead of redirecting it.
     "html_handling": "none"
   },
-  // Test address only. No routes or custom domains until the switch from Vercel.
+  // Keep the *.workers.dev address too, for testing.
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  // The route takes effect only while the www DNS record is "Proxied" (orange
+  // cloud); "DNS only" sends visitors to Vercel.
+  "routes": [{ "pattern": "www.delivagh.app/*", "zone_name": "delivagh.app" }]
 }
