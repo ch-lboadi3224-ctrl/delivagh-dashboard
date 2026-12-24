@@ -1,2 +1,6 @@
 /*
   Strict-Transport-Security: max-age=63072000
+
+# Keep only the workers.dev test address out of search engines.
+https://delivagh-web.:account.workers.dev/*
+  X-Robots-Tag: noindex
