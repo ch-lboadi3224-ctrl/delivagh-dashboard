@@ -51,6 +51,10 @@
 .dx-pw-rules li { display: inline-flex; align-items: center; gap: 4px; }
 .dx-pw-rules li.is-ok { color: var(--accent); font-weight: 600; }
 
+/* Booking form: day and time side by side, and a field only bots see */
+.dx-book-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dx-book-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
 /* Done states: "check your email", "we're checking your shop" */
 .dx-auth-done { display: flex; flex-direction: column; gap: 18px; }
 .dx-auth-done-icon { width: 48px; height: 52px; border-radius: var(--radius); display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }

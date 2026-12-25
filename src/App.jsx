@@ -7,7 +7,7 @@ import Signup from "./Signup";
 import Onboarding from "./Onboarding";
 import CompleteVendorProfile from "./CompleteVendorProfile";
 import Icon from "./ui/Icon";
-import { isPlan, isShopType } from "./plans";
+import { JOIN, isPlan, isShopType } from "./plans";
 import { validatePassword } from "./authValidators";
 import AuthShell, { HELP_WHATSAPP } from "./ui/AuthShell";
 import "./ui/dash.css";
@@ -1496,7 +1496,7 @@ export default function App() {
         const st = accountStatus.type;
         const title = st === "verify_email" ? "Confirm your email" : st === "pending" ? "We're checking your shop" : st === "rejected" ? "Your shop wasn't approved" : "Your shop is suspended";
         return (
-            <AuthShell alt={{ text: "New to Delivagh?", href: "/signup", label: "Create an account" }}>
+            <AuthShell alt={{ text: "New to Delivagh?", href: JOIN.href, label: JOIN.label }}>
                 <div className="dx-auth-done">
                     <span className={"dx-auth-done-icon" + (st === "pending" || st === "verify_email" ? " is-attn" : "")} aria-hidden="true"><Icon name={st === "pending" ? "clock" : "help"} size={24} /></span>
                     <div className="dx-auth-head">

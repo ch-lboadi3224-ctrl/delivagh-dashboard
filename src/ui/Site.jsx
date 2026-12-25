@@ -1,5 +1,6 @@
 import { WhatsAppLink } from "../contact";
 import React, { useEffect, useState } from "react";
+import { JOIN } from "../plans";
 import Icon from "./Icon";
 import "./dash.css";
 import "./site.css";
@@ -34,7 +35,7 @@ export function SiteNav({ back = false }) {
                         </nav>
                         <div className="st-nav-cta">
                             <a href="/login" className="dx-btn is-ghost">Sign in</a>
-                            <a href="/signup" className="dx-btn is-primary" aria-label="Create an account"><span className="st-wide">Create an account</span><span className="st-narrow">Sign up</span></a>
+                            <a href={JOIN.href} className="dx-btn is-primary" aria-label={JOIN.label}><span className="st-wide">{JOIN.label}</span><span className="st-narrow">{JOIN.short}</span></a>
                         </div>
                     </>
                 )}
@@ -47,7 +48,7 @@ export function SiteFooter() {
     return (
         <footer className="st-foot">
             <div className="st-wrap">
-                <p>Delivagh is a product of Awochad Ventures<br />Dansoman, Accra, Ghana</p>
+                <p>Dansoman, Accra, Ghana</p>
                 <nav aria-label="Legal">
                     <a href="/privacy">Privacy</a>
                     <a href="/terms">Terms</a>

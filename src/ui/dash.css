@@ -271,6 +271,7 @@
 .dx-msg.is-error { background: var(--danger-soft); color: var(--danger); }
 .dx-msg.is-ok { background: var(--accent-soft); color: var(--accent); }
 .dx-msg.is-attn { background: var(--attn-soft); color: var(--attn); }
+.dx-msg a { color: inherit; font-weight: 600; }
 
 /* Settings layout: label column + fields column */
 .dx-settings { display: flex; flex-direction: column; }

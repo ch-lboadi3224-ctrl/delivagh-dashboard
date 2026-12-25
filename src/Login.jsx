@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { normalizeEmail } from "./authValidators";
-import { authReturnUrl } from "./plans";
+import { JOIN, authReturnUrl } from "./plans";
+import { signupRefused } from "./authReturn";
 import HeroChat from "./landing/HeroChat";
 import "./ui/site.css";
 import AuthShell, { GoogleIcon } from "./ui/AuthShell";
@@ -127,7 +128,7 @@ export default function Login({ notice = "" }) {
         else setError(rerr.message);
     }
 
-    const alt = { text: "New to Delivagh?", href: "/signup", label: "Create an account" };
+    const alt = { text: "New to Delivagh?", href: JOIN.href, label: JOIN.label };
     const backToSignIn = () => { setForgotMode(false); setForgotSent(false); setForgotEmail(""); setError(""); };
 
     if (forgotMode) {
@@ -166,8 +167,9 @@ export default function Login({ notice = "" }) {
                     <h1 className="dx-title">Welcome back</h1>
                     <p className="dx-sub">Sign in to your shop's dashboard.</p>
                 </div>
-                {notice && !statusMsg && <p className="dx-msg is-attn" role="status">{notice}</p>}
+                {notice && !statusMsg && !signupRefused && <p className="dx-msg is-attn" role="status">{notice}</p>}
                 {statusMsg && <p className={"dx-msg is-" + statusMsg.tone} role="alert">{statusMsg.text}</p>}
+                {signupRefused && !error && !statusMsg && <p className="dx-msg is-attn" role="status">There's no Delivagh account for that Google login yet. <a href={JOIN.href}>{JOIN.label}</a> and we'll create one with you.</p>}
                 {error && <p className="dx-msg is-error" role="alert">{error}</p>}
                 {resendMsg && <p className="dx-msg is-ok" role="status">{resendMsg}</p>}
 

@@ -4,17 +4,8 @@ import { checkBusinessAvailable } from "./api";
 import { normalizeGhanaPhone, validateBusinessName, normalizeEmail, validatePassword } from "./authValidators";
 import { FEE_PCT, PLANS, SHOP_NAME_KEY, SHOP_TYPES, authReturnUrl, clearSignupChoice, planFromUrl, saveSignupChoice } from "./plans";
 import AuthShell, { GoogleIcon, HELP_WHATSAPP } from "./ui/AuthShell";
+import Field from "./ui/Field";
 import Icon from "./ui/Icon";
-
-export function Field({ id, label, error, hint, children }) {
-    return (
-        <div className="dx-field">
-            <label className="dx-label" htmlFor={id} style={error ? { color: "var(--danger)" } : undefined}>{label}</label>
-            {children}
-            {error ? <span id={id + "-err"} className="dx-hint danger-text" role="alert">{error}</span> : hint ? <span id={id + "-hint"} className="dx-hint">{hint}</span> : null}
-        </div>
-    );
-}
 
 export function PlanPicker({ value, onChange }) {
     const plan = PLANS.find(p => p.id === value) || PLANS[1];

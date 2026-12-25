@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Icon from "../ui/Icon";
 import Ticker from "../ui/Ticker";
-import { DEFAULT_PLAN, FEE_PCT, PLANS } from "../plans";
+import { DEFAULT_PLAN, FEE_PCT, JOIN, PLANS } from "../plans";
 
 const cedis = n => n.toLocaleString("en-GH");
 
@@ -20,7 +20,7 @@ export default function Pricing() {
                         <p className="st-plan-for">{x.for}</p>
                         <div className="st-amount num">GHS {x.price}<small>a month</small></div>
                         <ul className="st-price-list">{x.items.map(t => <li key={t}><Icon name="check" size={18} strokeWidth={2.2} />{t}</li>)}</ul>
-                        <a href={"/signup?plan=" + x.id} className={"dx-btn is-block" + (x.popular ? " is-primary" : "")}>Start with {x.name}</a>
+                        <a href={JOIN.href + "?plan=" + x.id} className={"dx-btn is-block" + (x.popular ? " is-primary" : "")}>Start with {x.name}</a>
                     </li>
                 ))}
             </ul>

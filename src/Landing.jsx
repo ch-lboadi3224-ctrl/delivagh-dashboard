@@ -8,7 +8,7 @@ import OwnerChat from "./landing/OwnerChat";
 import Setup from "./landing/Setup";
 import Pricing from "./landing/Pricing";
 import { WhatsAppLink } from "./contact";
-import { FEE_PCT } from "./plans";
+import { FEE_PCT, JOIN } from "./plans";
 
 const FAQS = [
     ["Do my customers need to download anything?", "No. They message your shop on WhatsApp the way they already do. You share your WhatsApp link on your status, Instagram or flyers."],
@@ -33,7 +33,7 @@ export default function Landing() {
                             </h1>
                             <p className="st-lede">Delivagh answers your customers day and night. It takes orders and MoMo payments, books appointments and keeps your books. When a chat needs a person, it hands it to you.</p>
                             <div className="st-actions">
-                                <a href="/signup" className="dx-btn is-primary">Create a shop account</a>
+                                <a href={JOIN.href} className="dx-btn is-primary">{JOIN.cta}</a>
                                 <a href="#watch" className="dx-btn">See how an order works</a>
                             </div>
                             <ul className="st-facts">
@@ -107,7 +107,7 @@ export default function Landing() {
                         <div className="st-cta-card">
                             <h2>Let your assistant answer the next customer</h2>
                             <p>No setup fee. Plans start at GHS 100 a month.</p>
-                            <a href="/signup" className="dx-btn is-primary">Create a shop account</a>
+                            <a href={JOIN.href} className="dx-btn is-primary">{JOIN.cta}</a>
                         </div>
                     </div>
                 </section>

@@ -15,6 +15,7 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 }
 import React, { Component, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import './authReturn.js'
 import './index.css'
 import Offline from './Offline.jsx'
 // Each page loads on its own, so the homepage does not download the dashboard
@@ -37,16 +38,19 @@ const Admin = page(() => import('./Admin.jsx'))
 const Landing = page(() => import('./Landing.jsx'))
 const Login = page(() => import('./Login.jsx'))
 const Signup = page(() => import('./Signup.jsx'))
+const Book = page(() => import('./Book.jsx'))
 const Privacy = page(() => import('./Privacy.jsx'))
 const Terms = page(() => import('./Terms.jsx'))
 import { API } from './api.js'
+import { SIGNUPS_OPEN } from './plans.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 
 const componentMap = {
   '/':            Landing,
   '/login':       Login,
-  '/signup':      Signup,
+  '/signup':      SIGNUPS_OPEN ? Signup : Book,
+  '/book':        Book,
   // The dashboard decides when a shop needs onboarding and handles reset links.
   '/onboarding':     App,
   '/reset-password': App,

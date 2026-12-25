@@ -24,6 +24,7 @@ export default function Admin() {
     // Data
     const [businesses, setBusinesses] = useState([]);
     const [signups, setSignups] = useState([]); // logins with no shop yet
+    const [setupBookings, setSetupBookings] = useState([]); // from the website's booking form
     const [assistant, setAssistant] = useState({ plans: [], industries: [], waitingByShop: {} });
     const [editShop, setEditShop] = useState(null); // { name, plan, ai_engine, industry, transaction_fee_pct }
     const [shopSaving, setShopSaving] = useState(false);
@@ -176,6 +177,7 @@ export default function Admin() {
         const { businesses: biz, orders: ord, customers: custRows, botSettings } = overview;
         setRegisteredCustomers(custRows || []);
         adminGet("/admin/signups").then(d => setSignups(d.signups || [])).catch(e => console.error("Could not load sign-ups:", e));
+        adminGet("/admin/setup-bookings").then(d => setSetupBookings(d.bookings || [])).catch(e => console.error("Could not load bookings:", e));
         adminGet("/admin/totals").then(setTotals).catch(e => console.error("Could not load totals:", e));
         adminGet("/admin/whatsapp-accounts").then(d => setWaAccounts(d.accounts || [])).catch(e => console.error("Could not load WhatsApp numbers:", e));
         adminGet("/admin/assistant").then(d => setAssistant({ plans: d.plans || [], industries: d.industries || [], waitingByShop: d.waitingByShop || {}, usageByShop: d.usageByShop || null })).catch(e => console.error("Could not load assistant data:", e));
@@ -260,6 +262,26 @@ export default function Admin() {
         } finally {
             setActionLoading(p => ({ ...p, [s.id]: null }));
             await fetchAll();
+        }
+    }
+
+    // The owner has been contacted or set up: take the booking off the list.
+    async function finishSetupBooking(b) {
+        if (!window.confirm("Mark the booking from " + b.business_name + " as done? It leaves this list.")) return;
+        setActionLoading(p => ({ ...p, [b.id]: "done" }));
+        try {
+            const r = await fetch(API + "/admin/setup-bookings/done", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                body: JSON.stringify({ id: b.id }),
+            });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok || data.error) setSaveMsg("Could not update the booking: " + (data.error || "HTTP " + r.status));
+            else setSetupBookings(prev => prev.filter(x => x.id !== b.id));
+        } catch (e) {
+            setSaveMsg("Could not update the booking: " + (e.message || "network error"));
+        } finally {
+            setActionLoading(p => ({ ...p, [b.id]: null }));
         }
     }
 
@@ -477,14 +499,14 @@ export default function Admin() {
         setSiteSaving(false);
     }
 
-    function openCreateVendorModal() {
+    function openCreateVendorModal(from = {}) {
         setCreateVendorMsg("");
         setCreateVendorErr("");
         setVendorForm({
-            businessName: "",
-            ownerName: "",
+            businessName: from.business_name || "",
+            ownerName: from.name || "",
             email: "",
-            phone: "",
+            phone: from.phone || "",
             password: randomPassword(),
         });
         setShowCreateVendorModal(true);
@@ -652,7 +674,7 @@ export default function Admin() {
     const navGroups = [
         { label: "Platform", items: [
             { id: "overview", label: "Overview", icon: "today" },
-            { id: "approvals", label: "Approvals", icon: "approvals", badge: pending.length + signups.length },
+            { id: "approvals", label: "Approvals", icon: "approvals", badge: setupBookings.length + pending.length + signups.length },
             { id: "businesses", label: "Shops", icon: "store" },
             { id: "assistant", label: "AI assistant", icon: "sparkle", badge: waitingChats },
             { id: "customers", label: "Customers", icon: "customers" },
@@ -844,6 +866,38 @@ export default function Admin() {
                                         <p className="dx-sub">New shops can't take orders until you approve them. Approving adds the shop to the bot and switches on its plan.</p>
                                     </div>
                                 </div>
+                                {setupBookings.length > 0 && (
+                                    <section className="dx-panel" style={{ marginBottom: 20 }} aria-labelledby="dx-setup-title">
+                                        <div className="dx-panel-head">
+                                            <div>
+                                                <p className="dx-panel-title" id="dx-setup-title">Set-up bookings <span className="dx-count">{setupBookings.length}</span></p>
+                                                <p className="dx-hint">People who booked on the website. Message them, add their shop, then mark the booking done.</p>
+                                            </div>
+                                        </div>
+                                        <div className="dx-table-wrap">
+                                            <table className="dx-table">
+                                                <thead><tr><th>Business</th><th>WhatsApp</th><th>Best time</th><th>Plan</th><th>Booked</th><th className="is-right">Actions</th></tr></thead>
+                                                <tbody>
+                                                    {setupBookings.map(b => (
+                                                        <tr key={b.id}>
+                                                            <td><div className="dx-cell-main">{b.business_name}</div><div className="dx-cell-sub">{b.name}</div></td>
+                                                            <td className="num"><a className="dx-link" href={"https://wa.me/233" + String(b.phone).slice(1)} target="_blank" rel="noreferrer">{b.phone}</a></td>
+                                                            <td>{b.preferred_day ? new Date(b.preferred_day + "T00:00:00Z").toLocaleDateString("en-GH", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "Any day"}<div className="dx-cell-sub">{b.preferred_time ? b.preferred_time.charAt(0).toUpperCase() + b.preferred_time.slice(1) : "Any time"}</div></td>
+                                                            <td>{b.plan ? (planById[b.plan]?.name || b.plan) : "—"}</td>
+                                                            <td className="num">{new Date(b.created_at).toLocaleString("en-GH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                                                            <td className="is-right">
+                                                                <div className="dx-row" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                                                                    <button type="button" className="dx-btn is-sm is-ghost" disabled={!!actionLoading[b.id]} onClick={() => finishSetupBooking(b)}>{actionLoading[b.id] ? "…" : "Done"}</button>
+                                                                    <button type="button" className="dx-btn is-sm is-primary" onClick={() => openCreateVendorModal(b)}>Add shop</button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                )}
                                 {pending.length === 0 ? (
                                     <div className="dx-panel dx-empty"><h3>No shops waiting</h3><p>{signups.length ? "Some people signed up but haven't finished. They're listed below." : "New sign-ups show up here."}</p></div>
                                 ) : (
@@ -919,7 +973,7 @@ export default function Admin() {
                                         <h1 className="dx-title">Shops</h1>
                                         <p className="dx-sub">Every shop on Delivagh, its bot settings and payouts.</p>
                                     </div>
-                                    <button type="button" className="dx-btn is-primary" onClick={openCreateVendorModal}><Icon name="plus" size={16} />Add shop</button>
+                                    <button type="button" className="dx-btn is-primary" onClick={() => openCreateVendorModal()}><Icon name="plus" size={16} />Add shop</button>
                                 </div>
                                 <div className="dx-seg" role="group" aria-label="Filter shops" style={{ marginBottom: 14 }}>
                                     {[["all", "All"], ["active", "Active"], ["pending", "Waiting"], ["suspended", "Suspended"], ["rejected", "Rejected"]].map(([id, label]) => (

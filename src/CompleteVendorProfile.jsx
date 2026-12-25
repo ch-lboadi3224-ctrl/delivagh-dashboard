@@ -5,7 +5,8 @@ import { handleAuthError } from "./authUtils";
 import { normalizeGhanaPhone, validateBusinessName } from "./authValidators";
 import { clearSignupChoice, readSignupChoice } from "./plans";
 import AuthShell from "./ui/AuthShell";
-import { Field, PlanPicker, ShopTypeSelect, SignupAside } from "./Signup";
+import Field from "./ui/Field";
+import { PlanPicker, ShopTypeSelect, SignupAside } from "./Signup";
 
 // After Google sign-up: the shop details email sign-up asks for up front.
 export default function CompleteVendorProfile({ user, onRegistered }) {

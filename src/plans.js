@@ -4,6 +4,15 @@
 
 export const FEE_PCT = 3;
 
+// While false, every "create an account" link opens the booking form instead.
+// To open sign-ups again: set this to true, and turn on "Allow new users to
+// sign up" in Supabase (Authentication, Sign In / Providers).
+export const SIGNUPS_OPEN = false;
+
+export const JOIN = SIGNUPS_OPEN
+    ? { href: "/signup", cta: "Create a shop account", label: "Create an account", short: "Sign up" }
+    : { href: "/book", cta: "Book your setup", label: "Book your setup", short: "Book" };
+
 export const PLANS = [
     { id: "starter", name: "Starter", price: 100, orders: 50, for: "For shops that sell and answer questions", items: ["Up to 50 orders a month", "Answers customer questions", "Orders and MoMo payments", "Hands chats to you", "Dashboard on phone or laptop"] },
     { id: "business", name: "Business", price: 200, orders: 120, for: "Adds bookings and your shop's books", popular: true, items: ["Everything in Starter", "Up to 120 orders a month", "Bookings with reminders", "Sales, expenses and profit", "Reports when you ask on WhatsApp"] },
